@@ -81,7 +81,7 @@ class VPNDetectionFilterTest {
 
         assertEquals(200, run(filter, request).getStatus());
         Lookup lookup = VPNDetectionFilter.lookup(request).orElseThrow();
-        assertTrue(lookup.result().orElseThrow().isVpn());
+        assertEquals(java.util.Optional.of(true), lookup.result().orElseThrow().isVpn());
         assertEquals(PUBLIC_IP, lookup.ip().orElseThrow());
     }
 
@@ -177,6 +177,58 @@ class VPNDetectionFilterTest {
 
         assertEquals(200, run(filter, request).getStatus());
         assertTrue(VPNDetectionFilter.lookup(request).orElseThrow().error().isPresent());
+    }
+
+    // A capped lookup is a failed one: the client raised quota_exceeded, so nothing is attached and no
+    // condition is evaluated. The request passes unless fail-closed refuses it, and the failure is
+    // logged at error level, naming quota_exceeded.
+    @Test
+    void aCappedLookupFailsOpenWithNothingAttachedAndFailClosedRefusesIt() throws Exception {
+        JsonNode capped = middleware.get("capped");
+        String body = MAPPER.writeValueAsString(capped.get("body"));
+        String ip = capped.get("body").get("ip").asText();
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger("io.vpndetection");
+        List<java.util.logging.LogRecord> logged = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.logging.Handler handler = new java.util.logging.Handler() {
+            @Override
+            public void publish(java.util.logging.LogRecord record) {
+                logged.add(record);
+            }
+
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        };
+        logger.addHandler(handler);
+        try {
+            for (boolean failClosed : new boolean[] {false, true}) {
+                Options<HttpServletRequest> options = new Options<HttpServletRequest>()
+                        .client(StubClients.serving(body, ip))
+                        .ipSelector(request -> ip)
+                        .blockCondition(toConditions(capped.get("condition")))
+                        .failClosed(failClosed)
+                        // A condition on is_vpn would be a plan gap against the basics, and throw if evaluated.
+                        .onMissingField(Options.OnMissingField.THROW);
+                VPNDetectionFilter filter = new VPNDetectionFilter(
+                        new Core<>(options, SELECTORS.defaultSelector()), VPNDetectionFilter::refuse);
+                MockHttpServletRequest request = request();
+
+                String why = "fail-closed " + failClosed;
+                assertEquals(failClosed ? 403 : 200, run(filter, request).getStatus(), why);
+                Lookup lookup = VPNDetectionFilter.lookup(request).orElseThrow();
+                assertTrue(lookup.result().isEmpty(), why + ": nothing is attached");
+                assertEquals(io.vpndetection.ErrorKind.QUOTA_EXCEEDED, lookup.error().orElseThrow().kind(), why);
+            }
+        } finally {
+            logger.removeHandler(handler);
+        }
+        assertEquals(2, logged.size(), "each middleware logs its first capped lookup");
+        for (java.util.logging.LogRecord record : logged) {
+            assertEquals(java.util.logging.Level.SEVERE, record.getLevel());
+            assertTrue(record.getMessage().contains("quota_exceeded"), record.getMessage());
+        }
     }
 
     @Test

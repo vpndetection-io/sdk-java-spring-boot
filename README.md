@@ -13,7 +13,7 @@ It classifies the visitor behind each request: VPN, residential proxy, Tor, host
 <dependency>
     <groupId>io.vpndetection</groupId>
     <artifactId>vpndetection-spring-boot-starter</artifactId>
-    <version>3.0.24</version>
+    <version>4.0.0</version>
 </dependency>
 ```
 
@@ -36,7 +36,7 @@ The filter auto-configures itself. Read the answer anywhere downstream:
 String index(HttpServletRequest request) {
     return VPNDetectionFilter.lookup(request)
             .flatMap(Lookup::result)
-            .filter(Result::isVpn)
+            .filter(r -> r.isVpn().orElse(false))
             .map(r -> "Hello, VPN user")
             .orElse("Hello");
 }
@@ -100,6 +100,8 @@ If the address resolves to a private one, the filter says so once. That is expec
 ## When a lookup fails
 
 The request is let through, and the reason is on `lookup.error()`. Our outage should not become yours, so a network failure, an exhausted quota or a rejected key all fail open. Set `fail-closed: true` to block instead. Private addresses are answered locally and never fail, so this will not lock you out in development.
+
+From 4.0.0 an answer past your organization's allowance (a free key's full lookups for the day, a paid key's quota or overage cap) is a failed lookup too: it has only the basics, so `lookup.result()` is empty, no `block-condition` is evaluated, and `lookup.error()` is `QUOTA_EXCEEDED` with status 200. The request passes, or is blocked with `fail-closed: true`, and the filter logs the failure at error level, naming `quota_exceeded`, at most once a minute, so you hear about a cap that would otherwise go unseen.
 
 ## Cost and latency
 
