@@ -13,7 +13,7 @@ It classifies the visitor behind each request: VPN, residential proxy, Tor, host
 <dependency>
     <groupId>io.vpndetection</groupId>
     <artifactId>vpndetection-spring-boot-starter</artifactId>
-    <version>4.0.0</version>
+    <version>3.0.24</version>
 </dependency>
 ```
 
