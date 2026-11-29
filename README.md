@@ -19,7 +19,7 @@ It classifies the visitor behind each request: VPN, residential proxy, Tor, host
 
 Requires Java 17 or newer and Spring Boot 3 or 4.
 
-No API key needed to start. Without one, a lookup is on Unlimited, the free plan, which answers VPN, Tor and relay detection with no daily or monthly cap. A paid plan's key adds the hosting, CDN and proxy flags and the provider behind each flag: create one in the [console](https://app.vpndetection.io). A free account tries every field.
+Lookups need no API key to try: the free plan answers each address's first lookups of the day without one, with VPN, Tor and relay detection. A free API key answers your organization's first lookups each day with every field, and the basics with no cap. The Data plan answers every field on every lookup, the hosting, CDN and proxy flags and the provider behind each flag among them: create a key in the [console](https://app.vpndetection.io).
 
 ```yaml
 # application.yml
@@ -116,7 +116,7 @@ Beyond a few million distinct visitors a day, stop calling the API per request: 
 
 ## Absent is not false
 
-Unlimited, with a key or without one, leaves out `isHosting()`, `isCdn()` and the four proxy flags, and of the detail behind each flag it answers only Tor's and relay's. A member your plan does not include is an empty `Optional`, which means "not in your plan" rather than "checked, and no".
+A lookup without a key, or a free key's past its organization's full answers for the day, gets the basics, which leave out `isHosting()`, `isCdn()` and the four proxy flags, and of the detail behind each flag answer only Tor's and relay's. A member your plan does not include is an empty `Optional`, which means "not in your plan" rather than "checked, and no".
 
 ```java
 result.isHosting().orElse(false)   // when you only want the flag
