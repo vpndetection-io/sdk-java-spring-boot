@@ -2,6 +2,21 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 3.0.4 are described by their release commits.
 
+## 4.0.0 - 2026-12-01
+
+### Breaking changes
+
+- Require vpndetection 7.0.0: a capped lookup fails open and is logged ([`e5e0dd9`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/e5e0dd9645fe1cb926546eca708b84e47498a5fb))
+
+### Features
+
+- Let a verified crawler through with allow-bots ([`be3e6fc`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/be3e6fc990dff610c90961815e0906441d076cef))
+
+### Fixes
+
+- Read a list in a YAML block condition as any-of ([`5f3679d`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/5f3679d0617e7b849f584000ec2696e9875b8e73))
+- Say what a key adds: the hosting, CDN and proxy flags ([`e49fd47`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/e49fd478293a267b0d787e700f1a85c328ba5577))
+
 ## 3.0.24 - 2026-11-11
 
 ### Features
