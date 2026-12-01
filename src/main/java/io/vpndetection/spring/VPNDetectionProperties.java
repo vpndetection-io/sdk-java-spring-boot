@@ -54,6 +54,15 @@ public class VPNDetectionProperties {
     /** Turn the filter off without removing the dependency. */
     private boolean enabled = true;
 
+    /**
+     * Let a verified crawler through. Off by default. On, each lookup sends the request's own
+     * {@code User-Agent} when it names a crawler, and a request whose answer verifies it,
+     * Googlebot from one of Google's own addresses, is never refused, whatever the block
+     * condition matches. The verdict needs every field: a paid plan, or a free key's full
+     * answers for the day.
+     */
+    private boolean allowBots;
+
     public String getApiKey() {
         return apiKey;
     }
@@ -124,6 +133,14 @@ public class VPNDetectionProperties {
 
     public void setSkipPaths(List<String> skipPaths) {
         this.skipPaths = skipPaths;
+    }
+
+    public boolean isAllowBots() {
+        return allowBots;
+    }
+
+    public void setAllowBots(boolean allowBots) {
+        this.allowBots = allowBots;
     }
 
     public boolean isEnabled() {

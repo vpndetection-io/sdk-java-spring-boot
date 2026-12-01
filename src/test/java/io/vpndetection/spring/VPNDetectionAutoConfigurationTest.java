@@ -15,6 +15,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Handler;
@@ -69,6 +71,59 @@ class VPNDetectionAutoConfigurationTest {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
         request.setRemoteAddr("127.0.0.1");
         request.addHeader("X-Real-IP", PUBLIC_IP);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, new MockFilterChain());
+        return response.getStatus();
+    }
+
+    // From a public peer, which a bogon would pass vacuously, and with the agent the origin was sent
+    // asserted, since a stub's fixed verdict proves nothing about it: only a crawler's is sent.
+    @Test
+    void allowBotsFromYamlSendsTheRequestsAgentAndLetsAVerifiedCrawlerThrough() throws Exception {
+        String googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+        List<String> queries = Collections.synchronizedList(new ArrayList<>());
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            String query = exchange.getRequestURI().getRawQuery();
+            queries.add(String.valueOf(query));
+            String verdict = query == null ? "" : query.contains("Googlebot")
+                    ? ",\"user_agent\":{\"agent\":\"Googlebot\",\"kind\":\"bot\",\"verdict\":\"verified\"}"
+                    : ",\"user_agent\":{\"agent\":\"curl\",\"kind\":\"tool\",\"verdict\":\"not_bot\"}";
+            byte[] bytes = ("{\"ip\":\"" + PUBLIC_IP + "\",\"is_vpn\":false,\"is_bot\":true" + verdict + "}")
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("content-type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        server.start();
+        try {
+            runner(server, "vpndetection.block-condition[0].is_bot=true", "vpndetection.allow-bots=true")
+                    .run(context -> {
+                        VPNDetectionFilter filter = context.getBean(VPNDetectionFilter.class);
+                        assertEquals(200, statusThrough(filter, googlebot), "a verified crawler passes");
+                        assertEquals(403, statusThrough(filter, "curl/8.0"), "an agent no crawler sends is not sent, and refused");
+                        assertEquals(403, statusThrough(filter, null), "no header sends none");
+                    });
+            runner(server, "vpndetection.block-condition[0].is_bot=true").run(context ->
+                    assertEquals(403, statusThrough(context.getBean(VPNDetectionFilter.class), googlebot),
+                            "off by default"));
+        } finally {
+            server.stop(0);
+        }
+        // curl's request and the one with no header both look up the address with no agent, which
+        // the second answers from the cache; the context with allowBots off looks it up again.
+        assertEquals(List.of("user_agent=Mozilla%2F5.0%20%28compatible%3B%20Googlebot%2F2.1%3B%20%2Bhttp%3A%2F%2F"
+                + "www.google.com%2Fbot.html%29", "null", "null"), queries);
+    }
+
+    private static int statusThrough(VPNDetectionFilter filter, String userAgent) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+        request.setRemoteAddr("127.0.0.1");
+        request.addHeader("X-Real-IP", PUBLIC_IP);
+        if (userAgent != null) {
+            request.addHeader("User-Agent", userAgent);
+        }
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilter(request, response, new MockFilterChain());
         return response.getStatus();

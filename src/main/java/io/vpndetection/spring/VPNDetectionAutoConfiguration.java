@@ -66,6 +66,7 @@ public class VPNDetectionAutoConfiguration {
                 .retries(properties.getRetries())
                 .failClosed(properties.isFailClosed())
                 .onMissingField(properties.getOnMissingField())
+                .allowBots(properties.isAllowBots())
                 .ipSelector(vpndetectionIpSelector);
         if (properties.getBlockCondition() != null) {
             options.blockCondition(Conditions.typed(properties.getBlockCondition()));
@@ -76,7 +77,7 @@ public class VPNDetectionAutoConfiguration {
             options.skip(request -> skip.stream()
                     .anyMatch(pattern -> matcher.match(pattern, request.getRequestURI())));
         }
-        return new Core<>(options, SELECTORS.defaultSelector());
+        return new Core<>(options, SELECTORS.defaultSelector(), request -> request.getHeader("User-Agent"));
     }
 
     /**

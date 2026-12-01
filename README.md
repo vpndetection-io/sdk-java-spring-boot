@@ -71,6 +71,18 @@ In Java, build conditions with `Bound.gte(5).andLt(100)` and define your own `Co
 
 Replace the refusal by defining your own `VPNDetectionFilter` bean; the auto-configuration backs off to it.
 
+### Let a verified crawler through
+
+From 4.0.0, `allow-bots: true` sends each request's own `User-Agent` with its lookup when it names a crawler, and a request whose answer verifies it, Googlebot from one of Google's own addresses, is never refused, whatever the block condition matches; the answer is still on the request. A spoofed agent is refused as before. The verdict needs every field, a paid plan or a free key's full answers for the day, and the filter says so once if an answer comes back without one.
+
+```yaml
+vpndetection:
+  api-key: ${VPNDETECTION_API_KEY}
+  allow-bots: true
+  block-condition:
+    - is_bot: true
+```
+
 ## Where the client address comes from
 
 Get this setting right, or none of the above works.
