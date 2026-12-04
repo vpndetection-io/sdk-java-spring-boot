@@ -95,9 +95,8 @@ public class VPNDetectionAutoConfiguration {
         }
         if (configured.contains("${")) {
             LOG.log(System.Logger.Level.WARNING, "vpndetection: api-key is " + configured
-                    + ", a placeholder nothing resolved, so lookups go without a key, and without "
-                    + "the hosting, CDN and proxy flags. Set the variable it names, or give it an "
-                    + "empty default (${VPNDETECTION_API_KEY:}) to run without a key on purpose");
+                    + ", a placeholder nothing resolved, so it is not sent as a key. Set the "
+                    + "variable it names");
             return null;
         }
         return configured;

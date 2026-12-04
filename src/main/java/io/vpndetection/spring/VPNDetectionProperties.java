@@ -11,8 +11,8 @@ import java.util.Map;
 @ConfigurationProperties(prefix = "vpndetection")
 public class VPNDetectionProperties {
     /**
-     * Your API key. Without one a lookup leaves out the hosting, CDN and proxy flags, so this is
-     * what makes the filter usable in production.
+     * Your API key: create a free one in the console at https://app.vpndetection.io, and read it
+     * from your environment ({@code VPNDETECTION_API_KEY}).
      */
     private String apiKey;
 
@@ -58,8 +58,7 @@ public class VPNDetectionProperties {
      * Let a verified crawler through. Off by default. On, each lookup sends the request's own
      * {@code User-Agent} when it names a crawler, and a request whose answer verifies it,
      * Googlebot from one of Google's own addresses, is never refused, whatever the block
-     * condition matches. The verdict needs every field: a paid plan, or a free key's full
-     * answers for the day.
+     * condition matches. The verdict needs every field, which the Data plan answers.
      */
     private boolean allowBots;
 

@@ -19,7 +19,7 @@ It classifies the visitor behind each request: VPN, residential proxy, Tor, host
 
 Requires Java 17 or newer and Spring Boot 3 or 4.
 
-Lookups need no API key to try: the free plan answers each address's first lookups of the day without one, with VPN, Tor and relay detection. A free API key answers your organization's first lookups each day with every field, and the basics with no cap. The Data plan answers every field on every lookup, the hosting, CDN and proxy flags and the provider behind each flag among them: create a key in the [console](https://app.vpndetection.io).
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and set it below. A free key answers the core answer on its organization's quota: the VPN flag, Tor and relay detection, the hostname, and `location` and `asn` to the country. Past the quota, each lookup fails with `QUOTA_EXCEEDED` until the quota resets ([When a lookup fails](#when-a-lookup-fails)). The Data plan answers every field, the hosting, CDN and proxy flags and the provider behind each flag among them ([pricing](https://vpndetection.io/pricing)).
 
 ```yaml
 # application.yml
@@ -27,7 +27,7 @@ vpndetection:
   api-key: ${VPNDETECTION_API_KEY}
 ```
 
-If `VPNDETECTION_API_KEY` is unset, Spring leaves `${VPNDETECTION_API_KEY}` as written. The starter then sends no key, so lookups leave out the hosting, CDN and proxy flags, and a warning at startup names the variable. To run without a key on purpose, write `${VPNDETECTION_API_KEY:}`.
+If `VPNDETECTION_API_KEY` is unset, Spring leaves `${VPNDETECTION_API_KEY}` as written. The starter does not send that text as a key, and a warning at startup names the variable.
 
 The filter auto-configures itself. Read the answer anywhere downstream:
 
@@ -73,7 +73,7 @@ Replace the refusal by defining your own `VPNDetectionFilter` bean; the auto-con
 
 ### Let a verified crawler through
 
-From 4.0.0, `allow-bots: true` sends each request's own `User-Agent` with its lookup when it names a crawler, and a request whose answer verifies it, Googlebot from one of Google's own addresses, is never refused, whatever the block condition matches; the answer is still on the request. A spoofed agent is refused as before. The verdict needs every field, a paid plan or a free key's full answers for the day, and the filter says so once if an answer comes back without one.
+From 4.0.0, `allow-bots: true` sends each request's own `User-Agent` with its lookup when it names a crawler, and a request whose answer verifies it, Googlebot from one of Google's own addresses, is never refused, whatever the block condition matches; the answer is still on the request. A spoofed agent is refused as before. The verdict needs every field, which the Data plan answers, and the filter says so once if an answer comes back without one.
 
 ```yaml
 vpndetection:
@@ -113,7 +113,9 @@ If the address resolves to a private one, the filter says so once. That is expec
 
 The request is let through, and the reason is on `lookup.error()`. Our outage should not become yours, so a network failure, an exhausted quota or a rejected key all fail open. Set `fail-closed: true` to block instead. Private addresses are answered locally and never fail, so this will not lock you out in development.
 
-From 4.0.0 an answer past your organization's allowance (a free key's full lookups for the day, a paid key's quota or overage cap) is a failed lookup too: it has only the basics, so `lookup.result()` is empty, no `block-condition` is evaluated, and `lookup.error()` is `QUOTA_EXCEEDED` with status 200. The request passes, or is blocked with `fail-closed: true`, and the filter logs the failure at error level, naming `quota_exceeded`, at most once a minute, so you hear about a cap that would otherwise go unseen.
+A key whose organization's quota is spent, or a paid key past its overage cap, is refused by the API with a 429 without `Retry-After`, until the quota resets or the cap is raised. That is a failed lookup: `lookup.result()` is empty, no `block-condition` is evaluated, and `lookup.error()` is `QUOTA_EXCEEDED`. The request passes, or is blocked with `fail-closed: true`.
+
+From 4.0.0, an answer whose `cap_reached` is true (none is today) is a failed lookup too, with `lookup.error()` `QUOTA_EXCEEDED` and status 200, and the filter logs it at error level, naming `quota_exceeded`, at most once a minute.
 
 ## Cost and latency
 
@@ -130,7 +132,7 @@ Beyond a few million distinct visitors a day, stop calling the API per request: 
 
 ## Absent is not false
 
-A lookup without a key, or a free key's past its organization's full answers for the day, gets the basics, which leave out `isHosting()`, `isCdn()` and the four proxy flags, and of the detail behind each flag answer only Tor's and relay's. A member your plan does not include is an empty `Optional`, which means "not in your plan" rather than "checked, and no".
+A free key's answer leaves out `isHosting()`, `isCdn()` and the four proxy flags, and of the detail behind each flag answers only Tor's and relay's. A member your plan does not include is an empty `Optional`, which means "not in your plan" rather than "checked, and no".
 
 ```java
 result.isHosting().orElse(false)   // when you only want the flag
