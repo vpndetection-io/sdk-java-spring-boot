@@ -43,24 +43,6 @@ final class StubClients {
         return clientOn(200, "{\"ip\":\"0.0.0.0\",\"is_vpn\":false}", Map.of(), paths);
     }
 
-    /**
-     * Whether the base library on the classpath is at least {@code major.minor}. The starter's CI
-     * resolves its floor from Maven Central, so what a newer base adds is asserted once the floor is raised
-     * to it: a spent quota's log and the ISP proxy members need 7.1.0.
-     */
-    static boolean baseIsAtLeast(int major, int minor) {
-        try (java.io.InputStream in = VPNDetection.class.getResourceAsStream(
-                "/META-INF/maven/io.vpndetection/vpndetection/pom.properties")) {
-            java.util.Properties properties = new java.util.Properties();
-            properties.load(in);
-            String[] version = properties.getProperty("version").split("[.-]");
-            int found = Integer.parseInt(version[0]);
-            return found > major || (found == major && Integer.parseInt(version[1]) >= minor);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
     private static VPNDetection clientOn(int status, String body) {
         return clientOn(status, body, Map.of(), null);
     }

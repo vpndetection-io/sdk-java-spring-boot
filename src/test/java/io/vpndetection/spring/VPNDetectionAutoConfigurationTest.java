@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The starter driven the way its README documents it: from application.yml.
@@ -294,10 +293,9 @@ class VPNDetectionAutoConfigurationTest {
     }
 
     // A condition on the ISP proxy members, written as the README writes one, from YAML, matches a
-    // served ISP proxy, the any-of list on its confidence included; the members came with base 7.1.0.
+    // served ISP proxy, the any-of list on its confidence included.
     @Test
     void anIspproxyConditionFromYamlBlocksAnIspProxy() {
-        assumeTrue(StubClients.baseIsAtLeast(7, 1), "the base the starter requires has no ispproxy yet");
         HttpServer server = serving("{\"is_vpn\":false,\"is_ispproxy\":true,\"ispproxy\":{\"provider\":\"brightdata\","
                 + "\"provider_name\":\"Bright Data\",\"first_seen\":\"2026-12-03\",\"last_seen\":\"2026-12-04\","
                 + "\"confidence\":\"medium\"}}");

@@ -304,9 +304,7 @@ class VPNDetectionFilterTest {
         } finally {
             logger.removeHandler(handler);
         }
-        if (StubClients.baseIsAtLeast(7, 1)) {
-            assertEquals(2, logged.size(), "each middleware logs its first refused lookup, once for 3 requests");
-        }
+        assertEquals(2, logged.size(), "each middleware logs its first refused lookup, once for 3 requests");
         for (java.util.logging.LogRecord record : logged) {
             assertEquals(java.util.logging.Level.SEVERE, record.getLevel());
             assertTrue(record.getMessage().contains("quota_exceeded"), record.getMessage());
