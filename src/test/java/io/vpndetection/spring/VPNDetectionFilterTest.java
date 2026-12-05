@@ -255,6 +255,101 @@ class VPNDetectionFilterTest {
         }
     }
 
+    // A key past its quota is a 429 with no answer: the same failed lookup as a capped one, with the
+    // status the API sent, and the same line in the log. The log is the core's, so the assertion on it
+    // waits for the floor that has it.
+    @Test
+    void aSpentQuotaFailsOpenWithNothingAttachedAndFailClosedRefusesIt() throws Exception {
+        JsonNode spent = middleware.get("quotaSpent");
+        int status = spent.get("status").asInt();
+        Map<String, String> headers = new java.util.LinkedHashMap<>();
+        spent.get("headers").fields().forEachRemaining(e -> headers.put(e.getKey(), e.getValue().asText()));
+        String body = MAPPER.writeValueAsString(spent.get("body"));
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger("io.vpndetection");
+        List<java.util.logging.LogRecord> logged = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.logging.Handler handler = new java.util.logging.Handler() {
+            @Override
+            public void publish(java.util.logging.LogRecord record) {
+                logged.add(record);
+            }
+
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        };
+        logger.addHandler(handler);
+        try {
+            for (boolean failClosed : new boolean[] {false, true}) {
+                Options<HttpServletRequest> options = new Options<HttpServletRequest>()
+                        .client(StubClients.answering(status, body, headers))
+                        .ipSelector(request -> PUBLIC_IP)
+                        .blockCondition(toConditions(spent.get("condition")))
+                        .failClosed(failClosed)
+                        .onMissingField(Options.OnMissingField.THROW);
+                VPNDetectionFilter filter = new VPNDetectionFilter(
+                        new Core<>(options, SELECTORS.defaultSelector()), VPNDetectionFilter::refuse);
+
+                String why = "fail-closed " + failClosed;
+                for (int i = 0; i < 3; i++) {
+                    MockHttpServletRequest request = request();
+                    assertEquals(failClosed ? 403 : 200, run(filter, request).getStatus(), why);
+                    Lookup lookup = VPNDetectionFilter.lookup(request).orElseThrow();
+                    assertTrue(lookup.result().isEmpty(), why + ": nothing is attached");
+                    assertEquals(io.vpndetection.ErrorKind.QUOTA_EXCEEDED, lookup.error().orElseThrow().kind(), why);
+                    assertEquals(status, lookup.error().orElseThrow().statusCode().orElseThrow(), why);
+                }
+            }
+        } finally {
+            logger.removeHandler(handler);
+        }
+        if (StubClients.baseIsAtLeast(7, 1)) {
+            assertEquals(2, logged.size(), "each middleware logs its first refused lookup, once for 3 requests");
+        }
+        for (java.util.logging.LogRecord record : logged) {
+            assertEquals(java.util.logging.Level.SEVERE, record.getLevel());
+            assertTrue(record.getMessage().contains("quota_exceeded"), record.getMessage());
+        }
+    }
+
+    // Only a quota_exceeded writes that line.
+    @Test
+    void aFailureThatIsNotQuotaExceededWritesNoQuotaLine() throws Exception {
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger("io.vpndetection");
+        List<java.util.logging.LogRecord> logged = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.logging.Handler handler = new java.util.logging.Handler() {
+            @Override
+            public void publish(java.util.logging.LogRecord record) {
+                logged.add(record);
+            }
+
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        };
+        logger.addHandler(handler);
+        try {
+            Options<HttpServletRequest> options = new Options<HttpServletRequest>()
+                    .client(StubClients.failing())
+                    .ipSelector(request -> PUBLIC_IP)
+                    .blockCondition(Map.of("is_vpn", true));
+            VPNDetectionFilter filter = new VPNDetectionFilter(
+                    new Core<>(options, SELECTORS.defaultSelector()), VPNDetectionFilter::refuse);
+            MockHttpServletRequest request = request();
+
+            assertEquals(200, run(filter, request).getStatus());
+            assertEquals(io.vpndetection.ErrorKind.SERVER_ERROR,
+                    VPNDetectionFilter.lookup(request).orElseThrow().error().orElseThrow().kind());
+        } finally {
+            logger.removeHandler(handler);
+        }
+        assertTrue(logged.stream().noneMatch(record -> record.getMessage().contains("quota_exceeded")),
+                "a server error is not a spent quota: " + logged);
+    }
+
     @Test
     void corpusConditionsThroughTheFilter() throws Exception {
         for (JsonNode c : middleware.get("conditions")) {
