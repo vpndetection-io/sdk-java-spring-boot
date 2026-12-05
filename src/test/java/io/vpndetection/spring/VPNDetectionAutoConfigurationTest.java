@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -289,6 +290,26 @@ class VPNDetectionAutoConfigurationTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    // A proxy that adds a line of its own leaves two X-Forwarded-For lines, one list (RFC 9110 section
+    // 5.3), and getHeader returns the first, the visitor's. The selector the property builds is handed
+    // both lines in order, so a selector counting from the right sees the proxy's entry.
+    @Test
+    @SuppressWarnings("unchecked")
+    void aRepeatedClientIpHeaderReachesTheSelectorAsOneList() {
+        new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(VPNDetectionAutoConfiguration.class))
+                .withPropertyValues("vpndetection.api-key=k", "vpndetection.client-ip-header=X-Forwarded-For")
+                .run(context -> {
+                    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+                    request.addHeader("X-Forwarded-For", "146.70.116.130");
+                    request.addHeader("X-Forwarded-For", PUBLIC_IP);
+                    Function<HttpServletRequest, String> selector =
+                            context.getBean("vpndetectionIpSelector", Function.class);
+
+                    assertEquals("146.70.116.130, " + PUBLIC_IP, selector.apply(request));
+                });
     }
 
     @Test

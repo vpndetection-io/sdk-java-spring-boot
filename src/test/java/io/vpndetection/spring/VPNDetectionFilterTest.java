@@ -150,6 +150,30 @@ class VPNDetectionFilterTest {
         assertEquals(PUBLIC_IP, VPNDetectionFilter.lookup(forged).orElseThrow().ip().orElseThrow());
     }
 
+    // A proxy that adds a line of its own rather than appending to the visitor's leaves two
+    // X-Forwarded-For lines, which are one list (RFC 9110 section 5.3): getHeader returns the first,
+    // the visitor's, so through 4.0.0 a forged line chose the address looked up. A MockHttpServletRequest
+    // carries two lines as a container does, and getHeader returns the first of them here too.
+    @Test
+    void aRepeatedXForwardedForIsOneListAndDepthOnePicksTheProxysEntry() throws Exception {
+        List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+        Options<HttpServletRequest> options = new Options<HttpServletRequest>()
+                .client(StubClients.recording(asked))
+                .ipSelector(new Selectors<>(VPNDetectionAutoConfiguration::requestView).forwardedFor(1));
+        VPNDetectionFilter filter = new VPNDetectionFilter(
+                new Core<>(options, SELECTORS.defaultSelector()), VPNDetectionFilter::refuse);
+
+        MockHttpServletRequest request = request();
+        request.addHeader("X-Forwarded-For", "146.70.116.130");
+        request.addHeader("X-Forwarded-For", PUBLIC_IP);
+        assertEquals("146.70.116.130", request.getHeader("X-Forwarded-For"), "the mock carries two lines");
+        assertEquals(2, java.util.Collections.list(request.getHeaders("X-Forwarded-For")).size());
+        run(filter, request);
+
+        assertEquals(PUBLIC_IP, VPNDetectionFilter.lookup(request).orElseThrow().ip().orElseThrow());
+        assertEquals(List.of("/" + PUBLIC_IP), asked, "the proxy's entry is the address looked up");
+    }
+
     @Test
     void skipLeavesTheRequestUntouched() throws Exception {
         Options<HttpServletRequest> options = new Options<HttpServletRequest>()

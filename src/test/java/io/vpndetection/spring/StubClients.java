@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Clients pointed at a real HTTP server on an ephemeral port.
@@ -31,11 +33,25 @@ final class StubClients {
         return clientOn(500, "{\"error\":\"boom\"}");
     }
 
+    /** Answers every lookup as not a VPN, and appends the path each one asked for to {@code paths}. */
+    static VPNDetection recording(List<String> paths) {
+        return clientOn(200, "{\"ip\":\"0.0.0.0\",\"is_vpn\":false}", Map.of(), paths);
+    }
+
     private static VPNDetection clientOn(int status, String body) {
+        return clientOn(status, body, Map.of(), null);
+    }
+
+    private static VPNDetection clientOn(
+            int status, String body, Map<String, String> headers, List<String> paths) {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             server.createContext("/", exchange -> {
+                if (paths != null) {
+                    paths.add(exchange.getRequestURI().getPath());
+                }
+                headers.forEach((name, value) -> exchange.getResponseHeaders().add(name, value));
                 exchange.getResponseHeaders().add("content-type", "application/json");
                 exchange.sendResponseHeaders(status, bytes.length);
                 exchange.getResponseBody().write(bytes);
