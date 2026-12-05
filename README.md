@@ -115,7 +115,7 @@ The request is let through, and the reason is on `lookup.error()`. Our outage sh
 
 A key whose organization's quota is spent, or a paid key past its overage cap, is refused by the API with a 429 without `Retry-After`, until the quota resets or the cap is raised. That is a failed lookup: `lookup.result()` is empty, no `block-condition` is evaluated, and `lookup.error()` is `QUOTA_EXCEEDED`. The request passes, or is blocked with `fail-closed: true`.
 
-From 4.0.0, an answer whose `cap_reached` is true (none is today) is a failed lookup too, with `lookup.error()` `QUOTA_EXCEEDED` and status 200, and the filter logs it at error level, naming `quota_exceeded`, at most once a minute.
+From 4.0.0, an answer whose `cap_reached` is true (none is today) is a failed lookup too, with `lookup.error()` `QUOTA_EXCEEDED` and status 200, and the filter logs it at error level, naming `quota_exceeded`, at most once a minute. From 4.0.1, a spent quota's 429 is logged the same way, once a minute however many requests it refuses.
 
 ## Cost and latency
 
@@ -132,7 +132,7 @@ Beyond a few million distinct visitors a day, stop calling the API per request: 
 
 ## Absent is not false
 
-A free key's answer leaves out `isHosting()`, `isCdn()` and the four proxy flags, and of the detail behind each flag answers only Tor's and relay's. A member your plan does not include is an empty `Optional`, which means "not in your plan" rather than "checked, and no".
+A free key's answer leaves out `isHosting()`, `isCdn()` and the four proxy flags (from 4.0.1, `isIspproxy()` and `ispproxy()` too), and of the detail behind each flag answers only Tor's and relay's. A member your plan does not include is an empty `Optional`, which means "not in your plan" rather than "checked, and no".
 
 ```java
 result.isHosting().orElse(false)   // when you only want the flag
