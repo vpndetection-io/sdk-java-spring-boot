@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 3.0.4 are described by their release commits.
 
+## 4.0.1 - 2026-12-05
+
+### Features
+
+- Require vpndetection 7.1.0: ISP Proxy IP's members and a spent quota's log ([`31e16e4`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/31e16e4d5d20cb541c92b0b5292c828d1beb2a95))
+
+### Fixes
+
+- Read a repeated X-Forwarded-For as one list ([`4cc87bd`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/4cc87bdae3a5c61cacfc71a8b16560feefc8d18c))
+
 ## 4.0.0 - 2026-12-01
 
 ### Breaking changes
