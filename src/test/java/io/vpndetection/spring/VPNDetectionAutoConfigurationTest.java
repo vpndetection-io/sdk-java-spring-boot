@@ -28,6 +28,7 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -167,6 +168,36 @@ class VPNDetectionAutoConfigurationTest {
                     "vpndetection.block-condition[0].resproxy.hits.gt=7").run(context ->
                     assertEquals(200, statusThrough(context.getBean(VPNDetectionFilter.class)),
                             "gt on the bound must not match, or the bound is being ignored"));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    // YAML 1.1 reads an unquoted NO as false: the binder hands the list over as {false, SE}.
+    @Test
+    void anUnquotedNorwayInAYamlListFailsTheStartAndAQuotedOneBlocks() {
+        HttpServer server = serving("{\"is_vpn\":false,\"location\":{\"continent\":\"EU\","
+                + "\"continent_name\":\"Europe\",\"country\":\"NO\",\"country_name\":\"Norway\","
+                + "\"timezone\":\"Europe/Oslo\",\"currency_code\":\"NOK\",\"currency_name\":\"Krone\","
+                + "\"currency_symbol\":\"kr\",\"flag_emoji\":\"x\",\"flag_unicode\":\"U+1F1F3 U+1F1F4\"}}");
+        try {
+            runner(server, "vpndetection.block-condition[0].location.country[0]=false",
+                    "vpndetection.block-condition[0].location.country[1]=SE").run(context -> {
+                assertNotNull(context.getStartupFailure(), "Norway read as false has to be refused, not dropped");
+                assertTrue(rootCause(context.getStartupFailure()).getMessage().contains("NO"),
+                        rootCause(context.getStartupFailure()).getMessage());
+            });
+            runner(server, "vpndetection.block-condition[0].location.country[0]=true",
+                    "vpndetection.block-condition[0].location.country[1]=SE").run(context ->
+                    assertNotNull(context.getStartupFailure(), "a true beside text is refused the same way"));
+            runner(server, "vpndetection.block-condition[0].location.country[0]=NO",
+                    "vpndetection.block-condition[0].location.country[1]=SE").run(context -> {
+                assertNull(context.getStartupFailure());
+                assertEquals(403, statusThrough(context.getBean(VPNDetectionFilter.class)));
+            });
+            // A lone NO is the same slip, and already a condition that constrains nothing.
+            runner(server, "vpndetection.block-condition[0].location.country=false").run(context ->
+                    assertNotNull(context.getStartupFailure()));
         } finally {
             server.stop(0);
         }
