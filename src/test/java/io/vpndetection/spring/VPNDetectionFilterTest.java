@@ -364,8 +364,14 @@ class VPNDetectionFilterTest {
             VPNDetectionFilter filter = new VPNDetectionFilter(
                     new Core<>(options, SELECTORS.defaultSelector()), VPNDetectionFilter::refuse);
 
-            int status = run(filter, request()).getStatus();
+            MockHttpServletRequest request = request();
+            int status = run(filter, request).getStatus();
             assertEquals(c.get("expect").get("blocked").asBoolean() ? 403 : 200, status, why);
+            // A case expecting no block is also what a filter that did nothing leaves: so the answer
+            // it attached has to be there, for the address that was looked up.
+            Lookup attached = VPNDetectionFilter.lookup(request).orElseThrow(
+                    () -> new AssertionError(why + ": the filter attached no answer"));
+            assertEquals(ip, attached.ip().orElseThrow(), why);
 
             long reported = warnings.stream().filter(w -> w.contains("does not include")).count();
             assertEquals(c.get("expect").get("missing").isEmpty() ? 0 : 1, reported, why);
