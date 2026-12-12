@@ -107,6 +107,8 @@ vpndetection:
   client-ip-header: CF-Connecting-IP
 ```
 
+That header is read from every connection, whatever your proxy settings, so name it only when your edge is the one way in: let only its published address ranges reach the app, or have your own proxy drop the header from every other connection. Otherwise a visitor who reaches the app directly picks the address that gets looked up.
+
 Name a header that holds one address, as `CF-Connecting-IP` does. `X-Forwarded-For` holds a list, and from 4.0.1 the filter reads every line of it, so the lookup sends the whole list, the API answers 400, and the request passes as a failed lookup, or is blocked with `fail-closed: true`.
 
 A callable cannot live in YAML, so anything more exotic, a chain depth or your own logic, means defining a `Function<HttpServletRequest, String>` bean named `vpndetectionIpSelector`. Every bean here is `@ConditionalOnMissingBean`, so yours replaces ours rather than colliding with it.
