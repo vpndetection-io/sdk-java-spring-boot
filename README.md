@@ -19,7 +19,7 @@ It classifies the visitor behind each request: VPN, residential proxy, Tor, host
 
 Requires Java 17 or newer and Spring Boot 3 or 4.
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and set it below. A free key answers the core answer on its organization's quota: the VPN flag, Tor and relay detection, the hostname, and `location` and `asn` to the country. Past the quota, each lookup fails with `QUOTA_EXCEEDED` until the quota resets ([When a lookup fails](#when-a-lookup-fails)). The Data plan answers every field, the hosting, CDN and proxy flags and the provider behind each flag among them ([pricing](https://vpndetection.io/pricing)).
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and set it below. A free key answers the core answer on its organization's quota: the VPN flag, Tor and relay detection, the hostname, and `location` and `asn` to the country. Past the quota, each lookup fails with `QUOTA_EXCEEDED` until the quota resets ([When a lookup fails](#when-a-lookup-fails)). A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing)): the hosting, CDN and proxy flags and the provider behind each flag among them. A field your plan does not answer is absent from the answer.
 
 ```yaml
 # application.yml
@@ -75,7 +75,7 @@ Replace the refusal by defining your own `VPNDetectionFilter` bean; the auto-con
 
 ### Let a verified crawler through
 
-From 4.0.0, `allow-bots: true` sends each request's own `User-Agent` with its lookup when it names a crawler, and a request whose answer verifies it, Googlebot from one of Google's own addresses, is never refused, whatever the block condition matches; the answer is still on the request. A spoofed agent is refused as before. The verdict needs every field, which the Data plan answers, and the filter says so once if an answer comes back without one.
+From 4.0.0, `allow-bots: true` sends each request's own `User-Agent` with its lookup when it names a crawler, and a request whose answer verifies it, Googlebot from one of Google's own addresses, is never refused, whatever the block condition matches; the answer is still on the request. A spoofed agent is refused as before. Not every plan answers the verdict ([pricing](https://vpndetection.io/pricing)), and the filter says so once if an answer comes back without one.
 
 ```yaml
 vpndetection:

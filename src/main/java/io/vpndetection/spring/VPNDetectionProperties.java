@@ -58,7 +58,7 @@ public class VPNDetectionProperties {
      * Let a verified crawler through. Off by default. On, each lookup sends the request's own
      * {@code User-Agent} when it names a crawler, and a request whose answer verifies it,
      * Googlebot from one of Google's own addresses, is never refused, whatever the block
-     * condition matches. The verdict needs every field, which the Data plan answers.
+     * condition matches. Only a plan that answers user_agent carries a verdict.
      */
     private boolean allowBots;
 
