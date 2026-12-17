@@ -19,7 +19,7 @@ It classifies the visitor behind each request: VPN, residential proxy, Tor, host
 
 Requires Java 17 or newer and Spring Boot 3 or 4.
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and set it below. A free key answers the core answer on its organization's quota: the VPN flag, Tor and relay detection, the hostname, and `location` and `asn` to the country. Past the quota, each lookup fails with `QUOTA_EXCEEDED` until the quota resets ([When a lookup fails](#when-a-lookup-fails)). A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing)): the hosting, CDN and proxy flags and the provider behind each flag among them. A field your plan does not answer is absent from the answer.
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and set it below. A free key returns the core fields on its organization's quota: the VPN flag, Tor and relay detection, the hostname, and `location` and `asn` to the country. Past the quota, each lookup fails with `QUOTA_EXCEEDED` until the quota resets ([When a lookup fails](#when-a-lookup-fails)). A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing)): the hosting, CDN and proxy flags and the provider behind each flag among them. A field your plan does not answer is absent from the answer.
 
 ```yaml
 # application.yml
