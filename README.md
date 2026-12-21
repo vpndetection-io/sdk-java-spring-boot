@@ -1,9 +1,9 @@
-# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/) VPNDetection Spring Boot Starter
+# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot) VPNDetection Spring Boot Starter
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.vpndetection/vpndetection-spring-boot-starter.svg)](https://central.sonatype.com/artifact/io.vpndetection/vpndetection-spring-boot-starter)
 [![license](https://img.shields.io/github/license/vpndetection-io/sdk-java-spring-boot.svg)](LICENSE)
 
-The official Spring Boot starter for the [VPNDetection](https://vpndetection.io) API: it checks each visitor's IP for VPN, Tor and proxy use, and can block them with a 403.
+The official Spring Boot starter for the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot) API: it checks each visitor's IP for VPN, Tor and proxy use, and can block them with a 403.
 
 It classifies the visitor behind each request: VPN, residential proxy, Tor, hosting, CDN or relay. It hands the answer to your controllers. Blocking is opt-in.
 
@@ -19,7 +19,7 @@ It classifies the visitor behind each request: VPN, residential proxy, Tor, host
 
 Requires Java 17 or newer and Spring Boot 3 or 4.
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and set it below. A free key returns the core fields on its organization's quota: the VPN flag, Tor and relay detection, the hostname, and `location` and `asn` to the country. Past the quota, each lookup fails with `QUOTA_EXCEEDED` until the quota resets ([When a lookup fails](#when-a-lookup-fails)). A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing)): the hosting, CDN and proxy flags and the provider behind each flag among them. A field your plan does not answer is absent from the answer.
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot) and set it below. A free key returns the core fields on its organization's quota: the VPN flag, Tor and relay detection, the hostname, and `location` and `asn` to the country. Past the quota, each lookup fails with `QUOTA_EXCEEDED` until the quota resets ([When a lookup fails](#when-a-lookup-fails)). A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot)): the hosting, CDN and proxy flags and the provider behind each flag among them. A field your plan does not answer is absent from the answer.
 
 ```yaml
 # application.yml
@@ -75,7 +75,7 @@ Replace the refusal by defining your own `VPNDetectionFilter` bean; the auto-con
 
 ### Let a verified crawler through
 
-From 4.0.0, `allow-bots: true` sends each request's own `User-Agent` with its lookup when it names a crawler, and a request whose answer verifies it, Googlebot from one of Google's own addresses, is never refused, whatever the block condition matches; the answer is still on the request. A spoofed agent is refused as before. Not every plan answers the verdict ([pricing](https://vpndetection.io/pricing)), and the filter says so once if an answer comes back without one.
+From 4.0.0, `allow-bots: true` sends each request's own `User-Agent` with its lookup when it names a crawler, and a request whose answer verifies it, Googlebot from one of Google's own addresses, is never refused, whatever the block condition matches; the answer is still on the request. A spoofed agent is refused as before. Not every plan answers the verdict ([pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot)), and the filter says so once if an answer comes back without one.
 
 ```yaml
 vpndetection:
@@ -134,7 +134,7 @@ vpndetection:
   skip-paths: ["/actuator/**", "/static/**"]
 ```
 
-Beyond a few million distinct visitors a day, stop calling the API per request: [download the dataset](https://vpndetection.io/#databases) and look addresses up locally instead.
+Beyond a few million distinct visitors a day, stop calling the API per request: [download the dataset](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot#databases) and look addresses up locally instead.
 
 ## Absent is not false
 
@@ -154,7 +154,7 @@ There are official VPNDetection client libraries available for many languages in
 
 VPN Detection API: Accurate anonymity detection identifying VPNs, residential proxies, hosting servers, Tor nodes, CDNs, relays and more.
 
-[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot)
 
 ## License
 
