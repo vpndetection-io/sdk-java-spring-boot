@@ -15,7 +15,7 @@ A Spring Boot starter: add it, set a key, and any controller can ask whether the
 </dependency>
 ```
 
-It takes Spring Boot 3 or 4 on Java 17 or newer, in a Spring MVC app. In a WebFlux app it stays off, so call the [Java library](https://docs.vpndetection.io/integrations/java?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot) there.
+It takes Spring Boot 3 or 4 on Java 17 or newer, in a Spring MVC app. In a WebFlux app it stays off, so call the [Java library](https://docs.vpndetection.io/sdks/java?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot) there.
 
 Make a free key in the [console](https://app.vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot), with no card, set `VPNDETECTION_API_KEY` to it, and name it in `application.yml`:
 
