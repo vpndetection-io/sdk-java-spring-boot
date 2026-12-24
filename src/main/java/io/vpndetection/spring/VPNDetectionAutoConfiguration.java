@@ -156,9 +156,9 @@ public class VPNDetectionAutoConfiguration {
     }
 
     /**
-     * Registered high, so a blocked request is refused before the dispatcher does any work, but
-     * below Spring Security's own chain (which is {@code HIGHEST_PRECEDENCE + 50} by default) so
-     * authentication still answers on its own terms first.
+     * Registered high, so a blocked request is refused before Spring Security's chain (order -100
+     * unless {@code spring.security.filter.order} says otherwise) and the dispatcher do any work
+     * for it: a blocked visitor gets the refusal where a signed-out one would be asked to sign in.
      */
     @Bean
     @ConditionalOnMissingBean(name = "vpndetectionFilterRegistration")
