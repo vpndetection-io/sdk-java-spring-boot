@@ -13,13 +13,14 @@ import java.util.regex.Pattern;
 /**
  * A block condition as YAML gave it to us, in the types the core matches against.
  *
- * <p>Spring's binder has no target type for the values inside a {@code Map<String, Object>}, so
- * every scalar arrives as a {@code String}: {@code is_vpn: true} binds to the string "true", and
- * {@code hits: {gte: 5}} to a plain map of strings. A condition matches a served answer by type -
- * a string want only ever matches a string member - so left alone, every condition written in
- * {@code application.yml} silently matches nothing and blocks no one. A list fares no better: the
- * binder hands {@code confidence: [high, medium]} over as the map {@code {0=high, 1=medium}}, which
- * as a nested condition matches no confidence at all.
+ * <p>Spring's binder has no target type for the values inside a {@code Map<String, Object>}, so a
+ * scalar arrives as its source wrote it: a {@code String} from a properties file or a variable,
+ * where {@code is_vpn=true} is the string "true" and {@code hits.gte=5} a plain map of strings,
+ * and whatever YAML made of it from {@code application.yml}. A condition matches a served answer by
+ * type - a string want only ever matches a string member - so left alone, a condition written as text
+ * silently matches nothing and blocks no one. A list fares no better: the binder hands {@code
+ * confidence: [high, medium]} over as the map {@code {0=high, 1=medium}}, which as a nested condition
+ * matches no confidence at all.
  */
 final class Conditions {
     private Conditions() {}
@@ -66,11 +67,17 @@ final class Conditions {
         if (raw instanceof String text) {
             return scalar(text);
         }
+        // Digits left unquoted in YAML arrive as a number, and may as well be one of those strings.
+        if (raw instanceof Number number) {
+            return List.of(number, number.toString());
+        }
         return raw;
     }
 
-    // No member the API serves is a boolean or a digits-only string, so reading one back is
-    // unambiguous: every remaining string - a provider slug, a confidence, a date - stays a string.
+    // No member the API serves is a boolean, so reading one back is unambiguous. Digits are not:
+    // asn.asn is a number while carrier.mcc and location.postal_code are strings of digits, so digits
+    // read back as both, the number and the text, which the core matches as any-of. Every remaining
+    // string - a provider slug, a confidence, a date - stays a string.
     private static Object scalar(String text) {
         String trimmed = text.trim();
         if (trimmed.equalsIgnoreCase("true")) {
@@ -79,7 +86,7 @@ final class Conditions {
         if (trimmed.equalsIgnoreCase("false")) {
             return Boolean.FALSE;
         }
-        return NUMBER.matcher(trimmed).matches() ? (Object) Double.valueOf(trimmed) : text;
+        return NUMBER.matcher(trimmed).matches() ? (Object) List.of(Double.valueOf(trimmed), text) : text;
     }
 
     // YAML 1.1 reads an unquoted NO as false, so `country: [NO, SE]` binds the list {false, SE}:

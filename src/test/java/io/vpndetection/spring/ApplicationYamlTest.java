@@ -213,6 +213,43 @@ class ApplicationYamlTest {
                 .run(context -> assertEquals(List.of(), warnings));
     }
 
+    // Each of these members is text the API answers in digits. From application.yml it arrives as
+    // text either way, quoted or not, and a condition on it has to match.
+    @Test
+    void aMemberThatIsTextOfDigitsMatchesFromYaml() {
+        answer = "{\"ip\":\"" + PEER + "\",\"is_carrier\":true,"
+                + "\"carrier\":{\"name\":\"T-Mobile\",\"mcc\":\"310\",\"mnc\":\"260\",\"country\":\"US\","
+                + "\"confidence\":\"high\"},"
+                + "\"location\":{\"continent\":\"NA\",\"continent_name\":\"North America\",\"country\":\"US\","
+                + "\"country_name\":\"United States\",\"timezone\":\"America/New_York\",\"currency_code\":\"USD\","
+                + "\"currency_name\":\"Dollar\",\"currency_symbol\":\"$\",\"flag_emoji\":\"x\","
+                + "\"flag_unicode\":\"U+1F1FA U+1F1F8\",\"postal_code\":\"10001\",\"geoname_id\":\"5128581\","
+                + "\"dma_code\":\"501\"},"
+                + "\"asn\":{\"asn\":9009,\"name\":\"M247\",\"domain\":\"m247.com\",\"prefix\":\"45.83.91.0/24\","
+                + "\"country\":\"US\",\"rpki_status\":\"valid\"}}";
+        for (String rule : List.of(
+                "carrier: { mcc: \"310\" }", "carrier: { mcc: 310 }",
+                "carrier: { mnc: \"260\" }", "carrier: { mnc: 260 }",
+                "location: { postal_code: \"10001\" }", "location: { postal_code: 10001 }",
+                "location: { geoname_id: \"5128581\" }", "location: { geoname_id: 5128581 }",
+                "location: { dma_code: \"501\" }", "location: { dma_code: 501 }",
+                "location: { postal_code: [\"90210\", \"10001\"] }",
+                "asn: { asn: 9009 }", "asn: { asn: \"9009\" }", "asn: { asn: [64512, 9009] }",
+                "asn: { asn: { gte: 9009 } }")) {
+            run(blocking(rule)).run(context ->
+                    assertEquals(403, through(context.getBean(VPNDetectionFilter.class), peer()), rule));
+        }
+        for (String rule : List.of("carrier: { mcc: \"311\" }", "location: { postal_code: 10002 }",
+                "asn: { asn: [64512, 9010] }")) {
+            run(blocking(rule)).run(context ->
+                    assertEquals(200, through(context.getBean(VPNDetectionFilter.class), peer()), rule));
+        }
+    }
+
+    private String blocking(String rule) {
+        return "vpndetection:\n  api-key: k\n  base-url: " + url() + "\n  block-condition:\n    - " + rule + "\n";
+    }
+
     private void assertNamed(String property, String hint) {
         assertTrue(warnings.stream().anyMatch(w -> w.contains(property + ",") && w.contains(hint)),
                 property + " " + hint + " in " + warnings);
