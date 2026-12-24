@@ -4644,7 +4644,7 @@
     },
     {
       "name": "uncapped-input-is-chunked",
-      "why": "A call takes any number of addresses (contract.md, decided 2026-09-16): 2,500 is three POST /batch requests of at most 1000, never a refusal, and every address is answered exactly once. chunks-of-one-thousand pins the boundary; this pins the absence of a cap.",
+      "why": "A call takes any number of addresses (decided 2026-09-16): 2,500 is three POST /batch requests of at most 1000, never a refusal, and every address is answered exactly once. chunks-of-one-thousand pins the boundary; this pins the absence of a cap.",
       "input": [
         "9.0.0.1",
         "9.0.0.2",
