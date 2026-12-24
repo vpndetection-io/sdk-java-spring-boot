@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -34,6 +36,7 @@ import java.net.SocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -169,6 +172,50 @@ class ApplicationYamlTest {
             ProxySelector.setDefault(before);
         }
         assertEquals(List.of("CONNECT api.vpndetection.io:443 HTTP/1.1"), asked);
+    }
+
+    @Test
+    void aMisspelledPropertyIsNamedAtStartupWithTheOneMeant() {
+        run("vpndetection:\n  api-key: k\n  base-url: " + url() + "\n  block-conditon:\n    - is_vpn: true\n"
+                + "  allow-bot: true\n  colour: red\n").run(context -> {
+            assertNull(context.getStartupFailure(), "a stray property never stops an app");
+            assertEquals(3, warnings.size(), warnings.toString());
+            assertNamed("vpndetection.block-conditon", "Did you mean vpndetection.block-condition?");
+            assertNamed("vpndetection.allow-bot", "Did you mean vpndetection.allow-bots?");
+            assertNamed("vpndetection.colour", "The properties are api-key, ");
+        });
+    }
+
+    @Test
+    void everyPropertyHoweverItIsSpelledWarnsOfNothing() {
+        run("vpndetection:\n  apiKey: k\n  base_url: " + url() + "\n  TIMEOUT: 1s\n  retries: 0\n"
+                + "  block-condition:\n    - vpn: { provider: nordvpn }\n  fail-closed: false\n"
+                + "  onMissingField: ignore\n  client-ip-header: X-Real-IP\n  skip-paths:\n    - /a/**\n"
+                + "  enabled: true\n  allow-bots: false\n").run(context -> {
+            assertNull(context.getStartupFailure());
+            MockHttpServletRequest request = peer();
+            request.addHeader("X-Real-IP", PEER);
+            through(context.getBean(VPNDetectionFilter.class), request);
+            assertEquals(List.of("Bearer k /" + PEER), requests, "the camel and underscored names bind");
+            assertEquals(List.of(), warnings);
+        });
+    }
+
+    // A variable is not a property somebody typed into the app's configuration: one that happens to
+    // start with VPNDETECTION_ may belong to another tool.
+    @Test
+    void theEnvironmentsVariablesAreNotWarnedOf() {
+        new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(VPNDetectionAutoConfiguration.class))
+                .withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
+                        new SystemEnvironmentPropertySource("systemEnvironment-test", Map.of(
+                                "VPNDETECTION_API_KEY", "k", "VPNDETECTION_LIVE", "1"))))
+                .run(context -> assertEquals(List.of(), warnings));
+    }
+
+    private void assertNamed(String property, String hint) {
+        assertTrue(warnings.stream().anyMatch(w -> w.contains(property + ",") && w.contains(hint)),
+                property + " " + hint + " in " + warnings);
     }
 
     private String url() {

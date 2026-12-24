@@ -120,7 +120,7 @@ VPNDetectionFilter vpndetectionFilter(Core<HttpServletRequest> core) {
 
 ## Check that the rule arrived
 
-Spring Boot ignores a property it doesn't know. Write `block-conditon` and the app starts, logs nothing and lets Tor in. The third `curl` above tells you, since the rule should answer it now with `access denied`. Or have the app refuse to start without its rule (`Core` is in `io.vpndetection.middleware`):
+Spring Boot ignores a property it doesn't know. Write `block-conditon` and the app starts and lets Tor in. The third `curl` above tells you, since the rule should answer it now with `access denied`. Or have the app refuse to start without its rule (`Core` is in `io.vpndetection.middleware`):
 
 ```java
 @Bean

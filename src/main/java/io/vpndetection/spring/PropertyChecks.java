@@ -7,7 +7,20 @@ import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.source.ConfigurationProperty;
 import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySource;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.boot.context.properties.source.IterableConfigurationPropertySource;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /** What the properties under {@code vpndetection} are read as before they reach the filter. */
 final class PropertyChecks {
@@ -33,6 +46,41 @@ final class PropertyChecks {
         };
     }
 
+    /**
+     * A warning for each property under {@code vpndetection} that names none of the starter's, which
+     * Spring ignores without a word. The environment's variables are left out, since one that starts
+     * {@code VPNDETECTION_} may belong to another tool.
+     */
+    static List<String> unknown(Environment environment) {
+        Map<String, String> known = new LinkedHashMap<>();
+        for (Field field : VPNDetectionProperties.class.getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers())) {
+                String dashed = field.getName().replaceAll("([A-Z])", "-$1").toLowerCase(Locale.ROOT);
+                known.put(plain(dashed), dashed);
+            }
+        }
+        Set<String> strays = new LinkedHashSet<>();
+        for (ConfigurationPropertySource source : ConfigurationPropertySources.get(environment)) {
+            if (source instanceof IterableConfigurationPropertySource names
+                    && !(source.getUnderlyingSource() instanceof SystemEnvironmentPropertySource)) {
+                names.stream().filter(PREFIX::isAncestorOf).forEach(name -> {
+                    String written = name.getElement(1, ConfigurationPropertyName.Form.ORIGINAL);
+                    if (!known.containsKey(plain(written))) {
+                        strays.add(written);
+                    }
+                });
+            }
+        }
+        List<String> out = new ArrayList<>();
+        for (String stray : strays) {
+            String nearest = nearest(plain(stray), known);
+            out.add("vpndetection: unknown property vpndetection." + stray + ", which does nothing. "
+                    + (nearest != null ? "Did you mean vpndetection." + nearest + "?"
+                            : "The properties are " + String.join(", ", known.values()) + "."));
+        }
+        return out;
+    }
+
     // As the binder reads it: the first source that has the property, its placeholders resolved.
     private static boolean isEmpty(ConfigurationPropertyName name, BindContext context,
             Environment environment) {
@@ -43,5 +91,42 @@ final class PropertyChecks {
             }
         }
         return false;
+    }
+
+    // Spring binds a property however its dashes, underscores and capitals are written.
+    private static String plain(String name) {
+        return name.replace("-", "").replace("_", "").toLowerCase(Locale.ROOT);
+    }
+
+    // The property nearest by edit distance, or null where none is within a third of the length.
+    private static String nearest(String written, Map<String, String> known) {
+        String nearest = null;
+        int best = written.length() / 3 + 1;
+        for (Map.Entry<String, String> property : known.entrySet()) {
+            int distance = distance(written, property.getKey());
+            if (distance < best) {
+                nearest = property.getValue();
+                best = distance;
+            }
+        }
+        return nearest;
+    }
+
+    // Levenshtein's, one row at a time.
+    private static int distance(String a, String b) {
+        int[] row = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) {
+            row[j] = j;
+        }
+        for (int i = 1; i <= a.length(); i++) {
+            int diagonal = row[0];
+            row[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int substituted = diagonal + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1);
+                diagonal = row[j];
+                row[j] = Math.min(substituted, Math.min(row[j], row[j - 1]) + 1);
+            }
+        }
+        return row[b.length()];
     }
 }

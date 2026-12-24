@@ -5,6 +5,7 @@ import io.vpndetection.middleware.Options;
 import io.vpndetection.middleware.RequestView;
 import io.vpndetection.middleware.Selectors;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -56,6 +57,12 @@ public class VPNDetectionAutoConfiguration {
     static ConfigurationPropertiesBindHandlerAdvisor vpndetectionEmptyPropertiesAreUnset(
             Environment environment) {
         return PropertyChecks.emptyIsUnset(environment);
+    }
+
+    @Bean
+    SmartInitializingSingleton vpndetectionUnknownProperties(Environment environment) {
+        return () -> PropertyChecks.unknown(environment)
+                .forEach(message -> LOG.log(System.Logger.Level.WARNING, message));
     }
 
     /**
