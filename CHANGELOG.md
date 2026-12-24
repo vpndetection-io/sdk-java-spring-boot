@@ -2,6 +2,19 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 3.0.4 are described by their release commits.
 
+## Unreleased
+
+### Features
+
+- Warn at startup of a vpndetection property the starter does not read ([`cc5af3c`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/cc5af3c1db880f2aefe960b1b2ef74475fc92515))
+
+### Fixes
+
+- Conditions: a list mixing true or false with text is refused at start, and the README says to quote country codes ([`2424959`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/2424959f9512096e5d6cb7cbe9da4f8e17114de8))
+- Raise Jackson to 2.23.1 ([`9f05d64`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/9f05d64f09c24022b861cd5689d57fba4b154290))
+- Read a property left empty as unset ([`9b3d7e7`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/9b3d7e7e9fdfdf3ce0f60647ef9356f7fb02e041))
+- Match a condition on a member that is text of digits, such as carrier.mcc ([`0c07811`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/0c07811db0b9db2d127954dfaca14918ffa38116))
+
 ## 4.0.1 - 2026-12-05
 
 ### Features
