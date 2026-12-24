@@ -7,12 +7,17 @@ import io.vpndetection.middleware.Selectors;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesBindHandlerAdvisor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Condition;
+import org.springframework.context.annotation.ConditionContext;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.core.Ordered;
+import org.springframework.core.env.Environment;
+import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.util.AntPathMatcher;
 
 import java.util.Collections;
@@ -29,14 +34,29 @@ import java.util.function.Function;
  */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@ConditionalOnProperty(prefix = "vpndetection", name = "enabled", havingValue = "true",
-        matchIfMissing = true)
+@Conditional(VPNDetectionAutoConfiguration.Enabled.class)
 @EnableConfigurationProperties(VPNDetectionProperties.class)
 public class VPNDetectionAutoConfiguration {
     private static final System.Logger LOG = System.getLogger("io.vpndetection");
 
     private static final Selectors<HttpServletRequest> SELECTORS =
             new Selectors<>(VPNDetectionAutoConfiguration::requestView);
+
+    /** {@code vpndetection.enabled}: on where it is unset or empty, and otherwise only where it is true. */
+    static final class Enabled implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            String enabled = context.getEnvironment().getProperty("vpndetection.enabled");
+            return enabled == null || enabled.isBlank() || "true".equalsIgnoreCase(enabled);
+        }
+    }
+
+    // Static, so the binder can have it before it binds the properties.
+    @Bean
+    static ConfigurationPropertiesBindHandlerAdvisor vpndetectionEmptyPropertiesAreUnset(
+            Environment environment) {
+        return PropertyChecks.emptyIsUnset(environment);
+    }
 
     /**
      * What a selector reads of a request. A header sent on several lines is one comma-separated

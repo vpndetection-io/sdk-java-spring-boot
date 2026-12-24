@@ -173,7 +173,7 @@ A visitor who is new to your app waits for one lookup, 2.5 seconds at the most a
 
 ## Properties
 
-All under `vpndetection`. Leave one out rather than empty, since an empty `retries:` or `fail-closed:` stops the app from starting.
+All under `vpndetection`. Leave one out rather than empty.
 
 | Property | Default | What it sets |
 | --- | --- | --- |

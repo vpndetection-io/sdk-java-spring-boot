@@ -1,0 +1,220 @@
+package io.vpndetection.spring;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sun.net.httpserver.HttpServer;
+import io.vpndetection.middleware.Core;
+import io.vpndetection.middleware.Lookup;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.net.ProxySelector;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+
+/**
+ * The starter configured by a real {@code application.yml}, loaded as Spring Boot loads one, so a
+ * value left empty or a property misspelled reaches the binder as it would in an app.
+ */
+class ApplicationYamlTest {
+    private static final String PEER = "45.83.91.1";
+
+    private final List<String> requests = new CopyOnWriteArrayList<>();
+    private final List<String> warnings = new CopyOnWriteArrayList<>();
+    private final Handler handler = new Handler() {
+        @Override
+        public void publish(LogRecord record) {
+            if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                warnings.add(record.getMessage());
+            }
+        }
+
+        @Override
+        public void flush() {}
+
+        @Override
+        public void close() {}
+    };
+    private HttpServer server;
+    private volatile int status = 200;
+    private volatile String answer = "{\"ip\":\"" + PEER + "\",\"is_vpn\":true}";
+
+    @BeforeEach
+    void start() throws IOException {
+        Logger.getLogger("io.vpndetection").addHandler(handler);
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            String authorization = exchange.getRequestHeaders().getFirst("Authorization");
+            requests.add(authorization + " " + exchange.getRequestURI());
+            byte[] body = answer.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("content-type", "application/json");
+            exchange.sendResponseHeaders(status, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+    }
+
+    @AfterEach
+    void stop() {
+        Logger.getLogger("io.vpndetection").removeHandler(handler);
+        server.stop(0);
+    }
+
+    // Every property but base-url, which would send the request to the real API, each left empty as
+    // an unset ${SOME_VARIABLE:} leaves it.
+    @Test
+    void anEmptyPropertyReadsAsUnset() {
+        for (String name : List.of("api-key", "client-ip-header", "skip-paths", "allow-bots", "fail-closed",
+                "on-missing-field", "timeout", "retries", "block-condition", "enabled")) {
+            for (String empty : List.of("", " \"\"", " ${VPNDETECTION_TEST_NOBODY_SETS:}")) {
+                String why = name + ":" + empty;
+                run("vpndetection:\n  base-url: " + url() + "\n  " + name + ":" + empty + "\n").run(context -> {
+                    assertNull(context.getStartupFailure(), why);
+                    MockHttpServletRequest request = peer();
+                    assertEquals(200, through(context.getBean(VPNDetectionFilter.class), request), why);
+                    Lookup lookup = VPNDetectionFilter.lookup(request).orElseThrow();
+                    assertEquals(PEER, lookup.ip().orElseThrow(), why);
+                    assertTrue(lookup.result().isPresent(), why);
+                    assertFalse(context.getBean(Core.class).isBlocking(), why);
+                });
+            }
+        }
+    }
+
+    @Test
+    void anEmptyRetriesOrFailClosedKeepsItsDefault() {
+        status = 500;
+        answer = "{\"error\":\"boom\"}";
+        run("vpndetection:\n  api-key: k\n  base-url: " + url() + "\n  retries:\n  fail-closed:\n").run(context -> {
+            assertEquals(200, through(context.getBean(VPNDetectionFilter.class), peer()), "fails open");
+            assertEquals(1, requests.size(), "never retried");
+        });
+    }
+
+    @Test
+    void anEmptyAllowBotsSendsNoAgentAndAnEmptyKeyNoHeader() {
+        run("vpndetection:\n  api-key:\n  base-url: " + url() + "\n  allow-bots:\n").run(context -> {
+            MockHttpServletRequest request = peer();
+            request.addHeader("User-Agent", "Googlebot/2.1");
+            through(context.getBean(VPNDetectionFilter.class), request);
+            assertEquals(List.of("null /" + PEER), requests);
+        });
+    }
+
+    @Test
+    void anEmptyEnabledKeepsTheFilterAndFalseStillTakesItOut() {
+        String rule = "  api-key: k\n  base-url: " + url() + "\n  block-condition:\n    - is_vpn: true\n";
+        run("vpndetection:\n  enabled:\n" + rule).run(context ->
+                assertEquals(403, through(context.getBean(VPNDetectionFilter.class), peer())));
+        for (String off : List.of("false", "off", "\"no\"")) {
+            run("vpndetection:\n  enabled: " + off + "\n" + rule).run(context -> {
+                assertNull(context.getStartupFailure(), off);
+                assertTrue(context.getBeansOfType(VPNDetectionFilter.class).isEmpty(), off);
+            });
+        }
+    }
+
+    // An empty base URL once reached the client, which threw on every public visitor's request. The
+    // request goes to a proxy that hangs up, so none reaches the real API from here.
+    @Test
+    void anEmptyBaseUrlIsOurApiAndFailsOpenWhenItCannotBeReached() throws IOException {
+        ProxySelector before = ProxySelector.getDefault();
+        List<String> asked = new CopyOnWriteArrayList<>();
+        try (ServerSocket proxy = new ServerSocket(0, 5, InetAddress.getLoopbackAddress())) {
+            Thread hangUp = new Thread(() -> {
+                try (Socket socket = proxy.accept()) {
+                    asked.add(new BufferedReader(new InputStreamReader(socket.getInputStream())).readLine());
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+            hangUp.setDaemon(true);
+            hangUp.start();
+            ProxySelector.setDefault(through(proxy.getLocalPort()));
+            run("vpndetection:\n  api-key: k\n  base-url:\n").run(context -> {
+                MockHttpServletRequest request = peer();
+                assertEquals(200, through(context.getBean(VPNDetectionFilter.class), request), "fails open");
+                assertTrue(VPNDetectionFilter.lookup(request).orElseThrow().error().isPresent());
+            });
+        } finally {
+            ProxySelector.setDefault(before);
+        }
+        assertEquals(List.of("CONNECT api.vpndetection.io:443 HTTP/1.1"), asked);
+    }
+
+    private String url() {
+        return "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+
+    private static WebApplicationContextRunner run(String yaml) {
+        return new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(VPNDetectionAutoConfiguration.class))
+                .withInitializer(context -> {
+                    try {
+                        context.getEnvironment().getPropertySources().addFirst(new YamlPropertySourceLoader()
+                                .load("application.yml", new ByteArrayResource(yaml.getBytes(StandardCharsets.UTF_8)))
+                                .get(0));
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                });
+    }
+
+    private static MockHttpServletRequest peer() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+        request.setRemoteAddr(PEER);
+        return request;
+    }
+
+    private static int through(VPNDetectionFilter filter, MockHttpServletRequest request) {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        try {
+            filter.doFilter(request, response, new MockFilterChain());
+        } catch (Exception e) {
+            throw new AssertionError("the filter threw: " + e, e);
+        }
+        return response.getStatus();
+    }
+
+    private static ProxySelector through(int port) {
+        return new ProxySelector() {
+            @Override
+            public List<Proxy> select(URI uri) {
+                InetSocketAddress proxy = new InetSocketAddress(InetAddress.getLoopbackAddress(), port);
+                return List.of(new Proxy(Proxy.Type.HTTP, proxy));
+            }
+
+            @Override
+            public void connectFailed(URI uri, SocketAddress address, IOException failure) {}
+        };
+    }
+}
