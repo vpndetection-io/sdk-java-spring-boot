@@ -11,7 +11,7 @@ A Spring Boot starter: add it, set a key, and any controller can ask whether the
 <dependency>
     <groupId>io.vpndetection</groupId>
     <artifactId>vpndetection-spring-boot-starter</artifactId>
-    <version>4.1.0</version>
+    <version>4.0.1</version>
 </dependency>
 ```
 
@@ -137,7 +137,7 @@ A rule on a field outside your plan never matches either. That gets one warning 
 
 ## Only on the routes that matter
 
-`skip-paths: ["/actuator/**", "/static/**"]` leaves paths out. They are matched against the whole path, so with a context path write `/app/static/**`. It's the path your server routes on, decoded, and a URL that could be read as another path, such as `/static/../signup`, is never skipped. To name the routes you want instead, register the filter yourself, with servlet patterns:
+`skip-paths: ["/actuator/**", "/static/**"]` leaves paths out. They are matched against the whole path, so with a context path write `/app/static/**`. In 4.0.1 the pattern is matched against the URL as the visitor wrote it, so `/static/../signup` is skipped too. If a page behind your rule matters, name the routes you want instead: register the filter yourself, with servlet patterns:
 
 ```java
 @Bean
