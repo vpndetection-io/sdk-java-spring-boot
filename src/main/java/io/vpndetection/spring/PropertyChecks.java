@@ -8,6 +8,7 @@ import org.springframework.boot.context.properties.source.ConfigurationProperty;
 import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySource;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.boot.context.properties.source.ConfigurationPropertyState;
 import org.springframework.boot.context.properties.source.IterableConfigurationPropertySource;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
@@ -81,9 +82,16 @@ final class PropertyChecks {
         return out;
     }
 
-    // As the binder reads it: the first source that has the property, its placeholders resolved.
+    // As the binder reads it: the first source that has the property, its placeholders resolved. A list
+    // with entries in any source is not empty: read as unset, an empty text for it in another file took
+    // the whole list with it, and a block condition that should refuse was gone without a word.
     private static boolean isEmpty(ConfigurationPropertyName name, BindContext context,
             Environment environment) {
+        for (ConfigurationPropertySource source : context.getSources()) {
+            if (source.containsDescendantOf(name) == ConfigurationPropertyState.PRESENT) {
+                return false;
+            }
+        }
         for (ConfigurationPropertySource source : context.getSources()) {
             ConfigurationProperty property = source.getConfigurationProperty(name);
             if (property != null) {

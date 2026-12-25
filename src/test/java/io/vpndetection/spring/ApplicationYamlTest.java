@@ -21,6 +21,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.core.env.PropertySource;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -42,6 +43,7 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import java.util.ArrayList;
 
 /**
  * The starter configured by a real {@code application.yml}, loaded as Spring Boot loads one, so a
@@ -111,6 +113,29 @@ class ApplicationYamlTest {
                 });
             }
         }
+    }
+
+    // application.yml leaves a list empty, as `${RULE:}` does with RULE unset, and a file over it sets
+    // the entries.
+    @Test
+    void anEmptyListBelowOneWithEntriesDoesNotHideIt() throws IOException {
+        List<PropertySource<?>> files = new ArrayList<>();
+        files.addAll(new YamlPropertySourceLoader().load("prod", new ByteArrayResource(("vpndetection:\n"
+                + "  block-condition:\n    - is_tor: true\n  skip-paths:\n    - /static/**\n")
+                .getBytes(StandardCharsets.UTF_8))));
+        files.addAll(new YamlPropertySourceLoader().load("base", new ByteArrayResource(
+                "vpndetection:\n  api-key: k\n  block-condition: ${NOBODY_SETS:}\n  skip-paths:\n"
+                        .getBytes(StandardCharsets.UTF_8))));
+        new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(VPNDetectionAutoConfiguration.class))
+                .withInitializer(context -> files.forEach(
+                        context.getEnvironment().getPropertySources()::addLast))
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    assertTrue(context.getBean(Core.class).isBlocking(), "the block condition was dropped");
+                    assertEquals(List.of("/static/**"),
+                            context.getBean(VPNDetectionProperties.class).getSkipPaths());
+                });
     }
 
     @Test
