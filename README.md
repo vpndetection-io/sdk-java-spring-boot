@@ -105,7 +105,7 @@ vpndetection:
 
 Any entry is enough to refuse, everything inside one has to be true, and a list as a value means any of these. So this refuses Tor, VPN servers in Norway and Sweden, and a server that two or more proxy services use (on a plan that answers `dcproxy`). Names are the API's own. The visitor gets a `403` with `{"error":"access denied"}`.
 
-Quote country codes. YAML reads a bare `NO` as `false`, which takes Norway out of the rule.
+Quote country codes. YAML reads a bare `NO` as `false`, which takes Norway out of the rule. Quote postal and mobile network codes too: YAML reads a bare `02134` as the number 1116.
 
 `false` is ignored in a condition, so it can't say "unless". `is_hosting: true` with `is_relay: false` beside it still refuses iPhone users whose relay runs on a server, and a rule on `is_resproxy` or `is_mobproxy` refuses some more of them. Rules on those three belong in the controller, under the relay check.
 
