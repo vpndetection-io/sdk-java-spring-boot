@@ -264,6 +264,8 @@ class VPNDetectionAutoConfigurationTest {
                     "vpndetection.skip-paths[0]=/actuator/**").run(context -> {
                 VPNDetectionFilter filter = context.getBean(VPNDetectionFilter.class);
                 MockHttpServletRequest skipped = new MockHttpServletRequest("GET", "/actuator/health");
+                // As a server sets it, which is what a pattern is matched against.
+                skipped.setServletPath("/actuator/health");
                 skipped.setRemoteAddr("127.0.0.1");
                 skipped.addHeader("X-Real-IP", PUBLIC_IP);
                 MockHttpServletResponse response = new MockHttpServletResponse();

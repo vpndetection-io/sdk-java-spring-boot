@@ -20,10 +20,13 @@ import org.springframework.core.Ordered;
 import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.util.AntPathMatcher;
+import org.springframework.util.StringUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 /**
@@ -121,10 +124,51 @@ public class VPNDetectionAutoConfiguration {
         List<String> skip = properties.getSkipPaths();
         if (!skip.isEmpty()) {
             AntPathMatcher matcher = new AntPathMatcher();
-            options.skip(request -> skip.stream()
-                    .anyMatch(pattern -> matcher.match(pattern, request.getRequestURI())));
+            options.skip(request -> {
+                String path = routedPath(request);
+                return path != null && skip.stream().anyMatch(pattern -> matcher.match(pattern, path));
+            });
         }
         return new Core<>(options, SELECTORS.defaultSelector(), request -> request.getHeader("User-Agent"));
+    }
+
+    /**
+     * The path a skip pattern is matched against: the one the container routed the request by,
+     * decoded and normalized, without path parameters, after the application's context path.
+     *
+     * <p>Null, which no pattern matches, where the URI as sent holds a {@code .}, {@code ..} or empty
+     * segment, an encoded slash, a backslash or a broken percent-escape. Spring MVC routes by the URI
+     * as sent and the container by what it resolves to, so {@code /signup/../static/x} is served by a
+     * {@code /signup/**} handler under a path that reads as static.
+     */
+    static String routedPath(HttpServletRequest request) {
+        String[] segments = request.getRequestURI().split("/", -1);
+        for (int i = 0; i < segments.length; i++) {
+            // Empty before the leading slash and after a trailing one, and a doubled slash elsewhere.
+            if (isAmbiguous(segments[i], i == 0 || i == segments.length - 1)) {
+                return null;
+            }
+        }
+        // The application's own context path: the request's holds whatever X-Forwarded-Prefix says,
+        // which a visitor can write, under Spring's forwarded-header handling.
+        String context = request.getServletContext().getContextPath();
+        String rest = request.getPathInfo();
+        return context + request.getServletPath() + (rest == null ? "" : rest);
+    }
+
+    // Whether a segment of the URI as sent lets the path be read as another one.
+    private static boolean isAmbiguous(String segment, boolean atAnEnd) {
+        int parameters = segment.indexOf(';');
+        String name;
+        try {
+            name = StringUtils.uriDecode(
+                    parameters < 0 ? segment : segment.substring(0, parameters), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            // A server refuses one in the request line, but a forwarded prefix can carry it here.
+            return true;
+        }
+        return name.isEmpty() && !atAnEnd || name.equals(".") || name.equals("..") || name.contains("/")
+                || name.contains("\\") || name.toLowerCase(Locale.ROOT).contains("%2f");
     }
 
     /**

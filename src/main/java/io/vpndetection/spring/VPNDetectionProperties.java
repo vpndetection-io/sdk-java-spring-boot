@@ -48,7 +48,10 @@ public class VPNDetectionProperties {
      */
     private String clientIpHeader;
 
-    /** Paths the filter never runs for, as Ant patterns. */
+    /**
+     * Paths the filter never runs for, as Ant patterns, matched against the path the server routed
+     * the request by: decoded and normalized, without path parameters, context path included.
+     */
     private List<String> skipPaths = List.of();
 
     /** Turn the filter off without removing the dependency. */
