@@ -10,6 +10,7 @@ What each release changed for you, newest first. Each line is a commit's summary
 
 ### Fixes
 
+- skip-paths matches the path the server routed on ([`03af058`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/03af058491a902640ebc69fd06d20c513ce70c3a))
 - Conditions: a list mixing true or false with text is refused at start, and the README says to quote country codes ([`2424959`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/2424959f9512096e5d6cb7cbe9da4f8e17114de8))
 - Raise Jackson to 2.23.1 ([`9f05d64`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/9f05d64f09c24022b861cd5689d57fba4b154290))
 - Read a property left empty as unset ([`9b3d7e7`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/9b3d7e7e9fdfdf3ce0f60647ef9356f7fb02e041))
