@@ -59,7 +59,7 @@ public class VPNDetectionAutoConfiguration {
     @Bean
     static ConfigurationPropertiesBindHandlerAdvisor vpndetectionEmptyPropertiesAreUnset(
             Environment environment) {
-        return PropertyChecks.emptyIsUnset(environment);
+        return PropertyChecks.onBind(environment);
     }
 
     @Bean

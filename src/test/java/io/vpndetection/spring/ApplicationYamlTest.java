@@ -271,6 +271,52 @@ class ApplicationYamlTest {
         }
     }
 
+    // Written as a map, without the dash, a condition bound to nothing and every visitor got through.
+    @Test
+    void aBlockConditionThatIsNoListStopsTheStart() {
+        for (String written : List.of("\n    is_vpn: true", " { is_vpn: true }",
+                "\n    location:\n      country: SE")) {
+            run("vpndetection:\n  api-key: k\n  block-condition:" + written + "\n")
+                    .run(context -> assertRefused(context.getStartupFailure(), "dash", written));
+        }
+        for (String property : List.of("vpndetection.block_condition.is_vpn=true",
+                "vpndetection.block-condition[is_vpn]=true")) {
+            new WebApplicationContextRunner()
+                    .withConfiguration(AutoConfigurations.of(VPNDetectionAutoConfiguration.class))
+                    .withPropertyValues("vpndetection.api-key=k", property)
+                    .run(context -> assertRefused(context.getStartupFailure(), "dash", property));
+        }
+        inEnvironment(Map.of("VPNDETECTION_BLOCKCONDITION_IS_VPN", "true"))
+                .run(context -> assertRefused(context.getStartupFailure(), "dash", "a variable"));
+    }
+
+    @Test
+    void aBlockConditionThatIsAListStartsHoweverItIsNumbered() {
+        for (String property : List.of("vpndetection.block-condition[0].is_vpn=true",
+                "vpndetection.block_condition[0].is_vpn=true")) {
+            new WebApplicationContextRunner()
+                    .withConfiguration(AutoConfigurations.of(VPNDetectionAutoConfiguration.class))
+                    .withPropertyValues("vpndetection.api-key=k", property)
+                    .run(context -> assertTrue(context.getBean(Core.class).isBlocking(), property));
+        }
+    }
+
+    private static void assertRefused(Throwable failure, String says, String why) {
+        assertNotNull(failure, "started with " + why);
+        String messages = "";
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            messages += cause.getMessage() + "\n";
+        }
+        assertTrue(messages.contains(says), why + ": " + messages);
+    }
+
+    private static WebApplicationContextRunner inEnvironment(Map<String, Object> variables) {
+        return new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(VPNDetectionAutoConfiguration.class))
+                .withInitializer(context -> context.getEnvironment().getPropertySources()
+                        .addFirst(new SystemEnvironmentPropertySource("test-systemEnvironment", variables)));
+    }
+
     private String blocking(String rule) {
         return "vpndetection:\n  api-key: k\n  base-url: " + url() + "\n  block-condition:\n    - " + rule + "\n";
     }

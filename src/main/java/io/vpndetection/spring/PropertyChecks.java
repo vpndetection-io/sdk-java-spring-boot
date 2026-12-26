@@ -26,18 +26,24 @@ import java.util.Set;
 /** What the properties under {@code vpndetection} are read as before they reach the filter. */
 final class PropertyChecks {
     private static final ConfigurationPropertyName PREFIX = ConfigurationPropertyName.of("vpndetection");
+    private static final ConfigurationPropertyName BLOCK_CONDITION =
+            ConfigurationPropertyName.of("vpndetection.block-condition");
 
     private PropertyChecks() {}
 
     /**
      * A property left empty is one left unset. {@code ${SOME_VARIABLE:}} leaves one empty when the
-     * variable is not set, and bound as written it stopped the app, or broke every request.
+     * variable is not set, and bound as written it stopped the app, or broke every request. A block
+     * condition that is no list stops the start.
      */
-    static ConfigurationPropertiesBindHandlerAdvisor emptyIsUnset(Environment environment) {
+    static ConfigurationPropertiesBindHandlerAdvisor onBind(Environment environment) {
         return next -> new AbstractBindHandler(next) {
             @Override
             public <T> Bindable<T> onStart(ConfigurationPropertyName name, Bindable<T> target,
                     BindContext context) {
+                if (BLOCK_CONDITION.equals(name)) {
+                    refuseUnlisted(context);
+                }
                 if (name.getNumberOfElements() == 2 && PREFIX.isAncestorOf(name)
                         && isEmpty(name, context, environment)) {
                     return null;
@@ -80,6 +86,23 @@ final class PropertyChecks {
                             : "The properties are " + String.join(", ", known.values()) + "."));
         }
         return out;
+    }
+
+    // A list's entry is named by its number, so any other name under block-condition is a condition
+    // written without its dash, which binds to nothing: the filter then refuses nobody.
+    private static void refuseUnlisted(BindContext context) {
+        for (ConfigurationPropertySource source : context.getSources()) {
+            if (source instanceof IterableConfigurationPropertySource names) {
+                names.stream().filter(BLOCK_CONDITION::isAncestorOf).forEach(name -> {
+                    String entry = name.getElement(2, ConfigurationPropertyName.Form.ORIGINAL);
+                    if (!entry.chars().allMatch(Character::isDigit)) {
+                        throw new IllegalArgumentException("vpndetection: block-condition is a list, so "
+                                + "vpndetection.block-condition." + entry + " is part of no condition. Start "
+                                + "each condition with a dash, as in block-condition: [{ is_vpn: true }]");
+                    }
+                });
+            }
+        }
     }
 
     // As the binder reads it: the first source that has the property, its placeholders resolved. A list
