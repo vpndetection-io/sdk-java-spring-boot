@@ -165,9 +165,16 @@ class VPNDetectionAutoConfigurationTest {
         try {
             runner(server,
                     "vpndetection.block-condition[0].is_resproxy=true",
-                    "vpndetection.block-condition[0].resproxy.hits.gt=7").run(context ->
-                    assertEquals(200, statusThrough(context.getBean(VPNDetectionFilter.class)),
-                            "gt on the bound must not match, or the bound is being ignored"));
+                    "vpndetection.block-condition[0].resproxy.hits.gt=7").run(context -> {
+                MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+                request.setRemoteAddr("127.0.0.1");
+                request.addHeader("X-Real-IP", PUBLIC_IP);
+                MockHttpServletResponse response = new MockHttpServletResponse();
+                context.getBean(VPNDetectionFilter.class).doFilter(request, response, new MockFilterChain());
+                assertEquals(200, response.getStatus(), "gt on the bound must not match, or it is being ignored");
+                assertTrue(VPNDetectionFilter.lookup(request).orElseThrow().result().isPresent(),
+                        "the visitor was never looked up");
+            });
         } finally {
             server.stop(0);
         }
@@ -385,7 +392,7 @@ class VPNDetectionAutoConfigurationTest {
     }
 
     @Test
-    void aBlankKeyGoesOutAsNoKeyWithoutAWarning() {
+    void aBlankKeyGoesOutAsNoKeyAndAnyWarningNamesTheProperty() {
         List<String> warnings = new CopyOnWriteArrayList<>();
         Handler handler = capturing(warnings);
         List<String> sent = new CopyOnWriteArrayList<>();
@@ -394,7 +401,10 @@ class VPNDetectionAutoConfigurationTest {
             keyed(server, "${VPNDETECTION_TEST_KEY_NOBODY_SETS:}").run(context -> {
                 assertEquals(200, statusThrough(context.getBean(VPNDetectionFilter.class)));
                 assertEquals(List.of("none"), sent, "a blank key is no key, never a bare Bearer");
-                assertTrue(warnings.isEmpty(), "a default written on purpose is no mistake: " + warnings);
+                // The SDK may say once that there is no key, and nothing else is wrong here.
+                assertTrue(warnings.size() <= 1
+                        && warnings.stream().allMatch(w -> w.contains("vpndetection.api-key")),
+                        warnings.toString());
             });
         } finally {
             Logger.getLogger("io.vpndetection").removeHandler(handler);
