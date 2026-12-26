@@ -301,6 +301,22 @@ class ApplicationYamlTest {
         }
     }
 
+    // YAML reads NO (Norway) as false and ON (Ontario) as true. Beside another term the false was
+    // ignored, so the condition refused visitors from every country.
+    @Test
+    void aTrueOrFalseForACountryOrRegionStopsTheStart() {
+        for (String rule : List.of("is_vpn: true\n      location: { country: NO }",
+                "location: { country: [NO] }", "location: { region_code: ON }", "asn: { country: no }",
+                "company: { country: off }", "location: { continent: yes }",
+                "location: [{ country: NO }, { country: SE }]")) {
+            run(blocking(rule)).run(context ->
+                    assertRefused(context.getStartupFailure(), "quote", rule));
+        }
+        for (String rule : List.of("location: { country: \"NO\" }", "location: { region_code: \"ON\" }")) {
+            run(blocking(rule)).run(context -> assertNull(context.getStartupFailure(), rule));
+        }
+    }
+
     private static void assertRefused(Throwable failure, String says, String why) {
         assertNotNull(failure, "started with " + why);
         String messages = "";

@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -29,6 +30,9 @@ final class Conditions {
     // and "NaN" - a provider slug that happens to start with a digit must stay a string.
     private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?");
 
+    // The members that hold a country, continent or region.
+    private static final Set<String> PLACES = Set.of("country", "continent", "region", "region_code");
+
     /** The bound condition, with strings read back as the booleans and numbers they were written as. */
     static List<Map<String, Object>> typed(List<Map<String, Object>> conditions) {
         if (conditions == null) {
@@ -43,8 +47,25 @@ final class Conditions {
 
     private static Map<String, Object> object(Map<String, Object> raw) {
         Map<String, Object> out = new LinkedHashMap<>();
-        raw.forEach((key, value) -> out.put(key, value(value)));
+        raw.forEach((key, value) -> {
+            Object typed = value(value);
+            if (PLACES.contains(key)) {
+                refuseBooleanPlace(key, typed);
+            }
+            out.put(key, typed);
+        });
         return out;
+    }
+
+    // A false is ignored in a condition, so `country: NO` beside `is_vpn: true` refused VPN visitors
+    // from every country.
+    private static void refuseBooleanPlace(String key, Object want) {
+        if (want instanceof Boolean || want instanceof List<?> anyOf
+                && anyOf.stream().anyMatch(Boolean.class::isInstance)) {
+            throw new IllegalArgumentException("vpndetection: block condition has " + key + ": " + want
+                    + ". YAML reads an unquoted NO (Norway) as false and ON (Ontario) as true: quote country"
+                    + " and region codes, as in country: \"NO\"");
+        }
     }
 
     private static Object value(Object raw) {
