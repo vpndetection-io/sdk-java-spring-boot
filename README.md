@@ -86,7 +86,7 @@ vpndetection:
   client-ip-header: CF-Connecting-IP
 ```
 
-That header is believed from every connection, so do it only where Cloudflare is the one way in. It has to hold a single address: `X-Forwarded-For` is a list, and a list here makes every lookup fail. For anything cleverer, define a `Function<HttpServletRequest, String>` bean called `vpndetectionIpSelector`.
+That header is believed from every connection, so do it only where Cloudflare is the one way in. It has to hold a single address. A list such as `X-Forwarded-For` makes the lookup fail. The starter warns you once, without writing the addresses to the log. For anything cleverer, define a `Function<HttpServletRequest, String>` bean called `vpndetectionIpSelector`.
 
 In production, a log line saying the client address "is not a public address" means that a proxy of yours is being looked up. It is written once, so look near the first request. [The visitor's address](https://docs.vpndetection.io/get-started/visitor-address?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot) has the setting for other proxies and CDNs.
 

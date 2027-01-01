@@ -274,6 +274,30 @@ class ApplicationYamlTest {
     }
 
     @Test
+    void aListInASingleAddressHeaderWarnsOnceWithoutLoggingTheAddresses() {
+        run("vpndetection:\n  api-key: k\n  base-url: " + url() + "\n  client-ip-header: X-Real-IP\n")
+                .run(context -> {
+                    VPNDetectionFilter filter = context.getBean(VPNDetectionFilter.class);
+                    for (String value : List.of("1.1.1.1, 8.8.8.8", "9.9.9.9, 8.8.8.8")) {
+                        MockHttpServletRequest request = peer();
+                        request.addHeader("X-Real-IP", value);
+                        assertEquals(200, through(filter, request));
+                        Lookup lookup = VPNDetectionFilter.lookup(request).orElseThrow();
+                        assertEquals(value, lookup.ip().orElseThrow());
+                        assertEquals(io.vpndetection.ErrorKind.BAD_REQUEST, lookup.error().orElseThrow().kind());
+                    }
+                    assertEquals(List.of(), requests);
+                    assertEquals(1, warnings.size(), warnings.toString());
+                    assertTrue(warnings.get(0).contains("client-ip-header"), warnings.toString());
+                    assertFalse(warnings.get(0).contains("8.8.8.8"));
+                    MockHttpServletRequest single = peer();
+                    single.addHeader("X-Real-IP", "8.8.4.4");
+                    assertEquals(200, through(filter, single));
+                    assertEquals(List.of("Bearer k /8.8.4.4"), requests);
+                });
+    }
+
+    @Test
     void aCoreProvidedByTheAppIgnoresTheStartersConditions() {
         run("vpndetection:\n  api-key: k\n  block-condition: { is_vpn: true }\n")
                 .withBean(Core.class, () -> new Core<HttpServletRequest>(

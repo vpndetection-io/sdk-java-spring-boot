@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 /**
@@ -109,7 +110,21 @@ public class VPNDetectionAutoConfiguration {
     public Function<HttpServletRequest, String> vpndetectionIpSelector(
             VPNDetectionProperties properties) {
         String header = properties.getClientIpHeader();
-        return header == null ? SELECTORS.defaultSelector() : SELECTORS.header(header);
+        if (header == null) {
+            return SELECTORS.defaultSelector();
+        }
+        Function<HttpServletRequest, String> select = SELECTORS.header(header);
+        AtomicBoolean warned = new AtomicBoolean();
+        return request -> {
+            String address = select.apply(request);
+            // The application decides which proxy to trust. Keep the header value out of the log.
+            if (address != null && address.indexOf(',') >= 0 && warned.compareAndSet(false, true)) {
+                LOG.log(System.Logger.Level.WARNING, "vpndetection: client-ip-header needs one address. "
+                        + "A list of addresses cannot be looked up. Have your proxy send one address "
+                        + "or supply your own vpndetectionIpSelector.");
+            }
+            return address;
+        };
     }
 
     @Bean
