@@ -33,20 +33,30 @@ final class PropertyChecks {
 
     /**
      * A property left empty is one left unset. {@code ${SOME_VARIABLE:}} leaves one empty when the
-     * variable is not set, and bound as written it stopped the app, or broke every request. A block
-     * condition that is no list stops the start.
+     * variable is not set, and bound as written it stopped the app, or broke every request.
      */
     static ConfigurationPropertiesBindHandlerAdvisor onBind(Environment environment) {
         return next -> new AbstractBindHandler(next) {
             @Override
             public <T> Bindable<T> onStart(ConfigurationPropertyName name, Bindable<T> target,
                     BindContext context) {
-                if (BLOCK_CONDITION.equals(name)) {
-                    refuseUnlisted(context);
-                }
                 if (name.getNumberOfElements() == 2 && PREFIX.isAncestorOf(name)
                         && isEmpty(name, context, environment)) {
                     return null;
+                }
+                return super.onStart(name, target, context);
+            }
+        };
+    }
+
+    /** A condition written as a map never reaches the list the filter reads. */
+    static ConfigurationPropertiesBindHandlerAdvisor checkConditionList() {
+        return next -> new AbstractBindHandler(next) {
+            @Override
+            public <T> Bindable<T> onStart(ConfigurationPropertyName name, Bindable<T> target,
+                    BindContext context) {
+                if (BLOCK_CONDITION.equals(name)) {
+                    refuseUnlisted(context);
                 }
                 return super.onStart(name, target, context);
             }

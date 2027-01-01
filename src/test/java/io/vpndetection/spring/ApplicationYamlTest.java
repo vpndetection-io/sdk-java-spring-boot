@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sun.net.httpserver.HttpServer;
 import io.vpndetection.middleware.Core;
 import io.vpndetection.middleware.Lookup;
+import io.vpndetection.middleware.Options;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -269,6 +271,14 @@ class ApplicationYamlTest {
             run(blocking(rule)).run(context ->
                     assertEquals(200, through(context.getBean(VPNDetectionFilter.class), peer()), rule));
         }
+    }
+
+    @Test
+    void aCoreProvidedByTheAppIgnoresTheStartersConditions() {
+        run("vpndetection:\n  api-key: k\n  block-condition: { is_vpn: true }\n")
+                .withBean(Core.class, () -> new Core<HttpServletRequest>(
+                        new Options<HttpServletRequest>().apiKey("k"), HttpServletRequest::getRemoteAddr))
+                .run(context -> assertNull(context.getStartupFailure()));
     }
 
     // Written as a map, without the dash, a condition bound to nothing and every visitor got through.

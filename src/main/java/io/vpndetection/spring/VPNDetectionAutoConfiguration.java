@@ -68,6 +68,14 @@ public class VPNDetectionAutoConfiguration {
                 .forEach(message -> LOG.log(System.Logger.Level.WARNING, message));
     }
 
+    // An application that supplies its own Core reads no block-condition property. Check the list
+    // only for our Core. This bean comes first so the condition sees only a Core supplied by the app.
+    @Bean
+    @ConditionalOnMissingBean(Core.class)
+    static ConfigurationPropertiesBindHandlerAdvisor vpndetectionConditionList() {
+        return PropertyChecks.checkConditionList();
+    }
+
     /**
      * What a selector reads of a request. A header sent on several lines is one comma-separated
      * list in order (RFC 9110 section 5.3), where {@code getHeader} returns the first line alone:
