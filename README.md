@@ -24,7 +24,7 @@ vpndetection:
   api-key: ${VPNDETECTION_API_KEY}
 ```
 
-Spring Boot would find that variable without the line. Write it anyway, since with it a missing variable is a warning at startup, and without it nothing is said.
+Spring Boot finds that variable even without the line. Keep it so the startup warning names the variable if you forget to set it.
 
 Say you run a site for classified ads, and somebody posts one:
 
@@ -105,7 +105,7 @@ vpndetection:
 
 Any entry is enough to refuse, everything inside one has to be true, and a list as a value means any of these. So this refuses Tor, VPN servers in Norway and Sweden, and a server that two or more proxy services use (on a plan that answers `dcproxy`). Names are the API's own. The visitor gets a `403` with `{"error":"access denied"}`.
 
-Quote country codes. YAML reads a bare `NO` as `false`, which takes Norway out of the rule. Quote postal and mobile network codes too: YAML reads a bare `02134` as the number 1116.
+Quote country and region codes. YAML reads a bare `NO` as `false` and `ON` as `true`. Either one stops the app at startup. Quote postal and mobile network codes too, since YAML reads a bare `02134` as the number 1116.
 
 `false` is ignored in a condition, so it can't say "unless". `is_hosting: true` with `is_relay: false` beside it still refuses iPhone users whose relay runs on a server, and a rule on `is_resproxy` or `is_mobproxy` refuses some more of them. Rules on those three belong in the controller, under the relay check.
 
@@ -120,7 +120,9 @@ VPNDetectionFilter vpndetectionFilter(Core<HttpServletRequest> core) {
 
 ## Check that the rule arrived
 
-Spring Boot ignores a property it doesn't know. Write `block-conditon` and the app starts and lets Tor in. The third `curl` above tells you, since the rule should answer it now with `access denied`. Or have the app refuse to start without its rule (`Core` is in `io.vpndetection.middleware`):
+Start each condition with a dash. Leave out the dash and the starter stops the app at startup. To let the controller make every decision, leave out `block-condition`. Spring Boot reads an empty YAML list (`[]`) as a blank value, so that also lets every visitor through.
+
+Write `block-conditon` and the starter warns you about the spelling, but the app starts and lets Tor in. Try the third `curl` above again. You should get `access denied`. Or have the app refuse to start without its rule (`Core` is in `io.vpndetection.middleware`):
 
 ```java
 @Bean
@@ -133,7 +135,7 @@ ApplicationRunner gateIsOn(Core<HttpServletRequest> core) {
 }
 ```
 
-A rule on a field outside your plan never matches either. That gets one warning in the log, or a 500 for every visitor with `on-missing-field: throw`, which suits a test server. One case gets neither: `vpn: { confidence: high }` on a plan that names the VPN and not how sure we are, so leave `confidence` out unless [yours answers it](https://docs.vpndetection.io/get-started/plans-and-fields?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot).
+A rule on a field [your plan leaves out](https://docs.vpndetection.io/get-started/plans-and-fields?utm_source=readme&utm_medium=referral&utm_campaign=sdk-java-spring-boot) never matches. The starter warns you once, naming the missing field. If the answer names the VPN without saying how sure we are, a rule on `vpn: { confidence: high }` gets a warning about `vpn.confidence`. On a test server, set `on-missing-field: throw` to see a 500 on each request that hits the gap.
 
 ## Only on the routes that matter
 
@@ -158,7 +160,7 @@ With `allow-bots: true`, the lookup for a request that calls itself a crawler ta
 
 The request goes through, `result()` is empty and `error()` says why. `fail-closed: true` refuses instead, which fits an admin page and little else. Private addresses need no lookup, so it won't lock you out of your own machine.
 
-The starter logs one kind of failure, a used-up quota, at most once a minute. A wrong key passes in silence, so log the others where you decide:
+The starter warns at startup if you forgot the key. A rejected key, a used-up quota or a `404` from the lookup goes in the log as an error. For a `404`, check the base URL. A network failure, a server error or a rate limit gets a warning. Each group gets at most one line a minute. To log every failed lookup yourself:
 
 ```java
 VPNDetectionFilter.lookup(request).flatMap(Lookup::error)
