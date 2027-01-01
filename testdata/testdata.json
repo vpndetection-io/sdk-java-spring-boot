@@ -281,6 +281,56 @@
       "why": "IPv4 has no zones (RFC 4007), so this is no address and no bogon"
     },
     {
+      "ip": "0x0a.0.0.1",
+      "expect": false,
+      "why": "a hexadecimal octet is no address"
+    },
+    {
+      "ip": "1e1.0.0.1",
+      "expect": false,
+      "why": "an exponent is no octet"
+    },
+    {
+      "ip": " 10.0.0.1",
+      "expect": false,
+      "why": "a space before the address is no part of one"
+    },
+    {
+      "ip": "10.0.0.1\n",
+      "expect": false,
+      "why": "nor is a newline after it"
+    },
+    {
+      "ip": "::1:",
+      "expect": false,
+      "why": "a colon left over at the end is no address"
+    },
+    {
+      "ip": ":1::2",
+      "expect": false,
+      "why": "nor is one at the start"
+    },
+    {
+      "ip": "10.1",
+      "expect": false,
+      "why": "two octets are no address"
+    },
+    {
+      "ip": "9009",
+      "expect": false,
+      "why": "a bare number is no address"
+    },
+    {
+      "ip": "1.2.3",
+      "expect": false,
+      "why": "three octets are no address"
+    },
+    {
+      "ip": "10.0.0.01e0",
+      "expect": false,
+      "why": "nor is an octet written with an exponent"
+    },
+    {
       "ip": "0.255.255.255",
       "expect": true,
       "why": "last address of 0.0.0.0/8"
@@ -1489,6 +1539,38 @@
       "why": "the fully padded form a proxy header can carry, and its compressed form"
     }
   ],
+  "notAddresses": {
+    "why": "Text that is no IP address is refused by lookup before anything is sent. The address is a path of its own on the API, so a few words are other calls: myip answers for the caller's own address, and text a visitor wrote into a forwarded header would read as a clean answer about somebody else. The kind and the message are those of the API's own refusal. A zoned address is judged as isBogon says, and a batch still sends such an entry, whose error comes back under it.",
+    "expect": {
+      "kind": "bad_request",
+      "retryable": false,
+      "requests": 0,
+      "message": "not a valid IP address"
+    },
+    "texts": [
+      "myip",
+      "MyIP",
+      "batch",
+      "healthz",
+      ".",
+      "..",
+      "",
+      " ",
+      "8.8.8",
+      " 8.8.8.8",
+      "8.8.8.8 ",
+      "08.8.8.8",
+      "010.8.8.8",
+      "8.8.8.8/32",
+      "134744072",
+      "0x8.0x8.0x8.0x8",
+      "8.8.8.8%eth0",
+      "2606:4700:4700::1111/128",
+      "2606:4700:4700::1111:",
+      "example.com",
+      "AS15169"
+    ]
+  },
   "bogonResponse": {
     "why": "A bogon is answered locally in the full shape. Every flag is present and false, every detail object is present and empty, web is an empty list, location, asn, company and abuse carry every key empty or zero as the API answers a bogon (asn 0, latitude 0, strings empty, validated false), hostname is an empty string, and is_bogon is true, as the API answers reserved space; the SDK computes it rather than asking.",
     "flagsFalse": [
@@ -1815,6 +1897,163 @@
           "hits": 42,
           "hits_days_pct": 63,
           "providers_num": 2
+        },
+        "ispproxy": {
+          "provider": "brightdata",
+          "provider_name": "Bright Data",
+          "first_seen": "2026-08-11",
+          "last_seen": "2026-09-02",
+          "confidence": "medium"
+        },
+        "pubproxy": {
+          "entry": true,
+          "exit": true,
+          "protocols": [
+            "http",
+            "https"
+          ],
+          "num_ports": 3,
+          "num_proxies": 2,
+          "last_seen": "2026-10-17",
+          "last_usable": ""
+        }
+      }
+    },
+    {
+      "name": "max-proxy-match",
+      "why": "A Max answer for an IPv6 address says how each proxy network matched: `address`, this address itself, or `block`, another address in its /64, whose days the rest of the detail then describes. resproxy and mobproxy alone carry `match`: dcproxy shares their shape and never does, so there it reads as absent.",
+      "status": 200,
+      "body": {
+        "ip": "2a02:8388:1a02:9d80::7a",
+        "is_bogon": false,
+        "is_vpn": true,
+        "is_hosting": true,
+        "is_relay": false,
+        "is_tor": false,
+        "is_cdn": false,
+        "is_resproxy": true,
+        "is_dcproxy": true,
+        "is_mobproxy": true,
+        "is_ispproxy": true,
+        "is_pubproxy": true,
+        "vpn": {
+          "provider": "mullvad",
+          "provider_name": "Mullvad",
+          "last_seen": "2026-09-02",
+          "confidence": "high"
+        },
+        "hosting": {
+          "provider": "m247",
+          "provider_name": "M247",
+          "confidence": "high",
+          "last_seen": "2026-09-02"
+        },
+        "relay": {},
+        "tor": {},
+        "cdn": {},
+        "resproxy": {
+          "match": "address",
+          "provider": "oxylabs",
+          "provider_name": "Oxylabs",
+          "first_seen": "2026-10-04",
+          "last_seen": "2026-12-19",
+          "hits": 41,
+          "hits_days_pct": 57,
+          "providers_num": 3
+        },
+        "dcproxy": {
+          "provider": "brightdata",
+          "provider_name": "Bright Data",
+          "first_seen": "2026-06-14",
+          "last_seen": "2026-09-02",
+          "hits": 42,
+          "hits_days_pct": 63,
+          "providers_num": 2
+        },
+        "mobproxy": {
+          "match": "block",
+          "provider": "soax",
+          "provider_name": "SOAX",
+          "first_seen": "2026-12-22",
+          "last_seen": "2026-12-26",
+          "hits": 6,
+          "hits_days_pct": 43,
+          "providers_num": 1
+        },
+        "ispproxy": {
+          "provider": "brightdata",
+          "provider_name": "Bright Data",
+          "first_seen": "2026-08-11",
+          "last_seen": "2026-09-02",
+          "confidence": "medium"
+        },
+        "pubproxy": {
+          "entry": true,
+          "exit": true,
+          "protocols": [
+            "http",
+            "https"
+          ],
+          "num_ports": 3,
+          "num_proxies": 2,
+          "last_seen": "2026-10-17",
+          "last_usable": ""
+        }
+      },
+      "expect": {
+        "ip": "2a02:8388:1a02:9d80::7a",
+        "isBogon": false,
+        "present": {
+          "is_vpn": true,
+          "is_dcproxy": true,
+          "is_ispproxy": true,
+          "is_resproxy": true,
+          "is_pubproxy": true,
+          "is_mobproxy": true
+        },
+        "absent": [
+          "cap_reached"
+        ],
+        "vpn": {
+          "provider": "mullvad",
+          "provider_name": "Mullvad",
+          "last_seen": "2026-09-02",
+          "confidence": "high"
+        },
+        "hosting": {
+          "provider": "m247",
+          "provider_name": "M247",
+          "confidence": "high",
+          "last_seen": "2026-09-02"
+        },
+        "resproxy": {
+          "match": "address",
+          "provider": "oxylabs",
+          "provider_name": "Oxylabs",
+          "first_seen": "2026-10-04",
+          "last_seen": "2026-12-19",
+          "hits": 41,
+          "hits_days_pct": 57,
+          "providers_num": 3
+        },
+        "dcproxy": {
+          "provider": "brightdata",
+          "provider_name": "Bright Data",
+          "first_seen": "2026-06-14",
+          "last_seen": "2026-09-02",
+          "hits": 42,
+          "hits_days_pct": 63,
+          "providers_num": 2
+        },
+        "mobproxy": {
+          "match": "block",
+          "provider": "soax",
+          "provider_name": "SOAX",
+          "first_seen": "2026-12-22",
+          "last_seen": "2026-12-26",
+          "hits": 6,
+          "hits_days_pct": 43,
+          "providers_num": 1
         },
         "ispproxy": {
           "provider": "brightdata",
@@ -2578,7 +2817,7 @@
           "port": 53,
           "recursion_available": true,
           "rcode": 0,
-          "answer_correct": true,
+          "answer_correct": false,
           "first_seen": "2026-08-04",
           "last_seen": "2026-11-15"
         },
@@ -2695,7 +2934,7 @@
           "port": 53,
           "recursion_available": true,
           "rcode": 0,
-          "answer_correct": true,
+          "answer_correct": false,
           "first_seen": "2026-08-04",
           "last_seen": "2026-11-15"
         },
@@ -3077,7 +3316,7 @@
         "abuse": {
           "email": "abuse@spacex.com",
           "name": "SpaceX Abuse",
-          "phone": "",
+          "phone": "+1 310 555 0142",
           "address": "Hawthorne, CA, US",
           "country": "US",
           "network": "98.97.0.0-98.97.15.255",
@@ -3154,7 +3393,7 @@
         "abuse": {
           "email": "abuse@spacex.com",
           "name": "SpaceX Abuse",
-          "phone": "",
+          "phone": "+1 310 555 0142",
           "address": "Hawthorne, CA, US",
           "country": "US",
           "network": "98.97.0.0-98.97.15.255",
@@ -3318,7 +3557,7 @@
           "identity": "verified",
           "verified_by": "list",
           "confidence": "high",
-          "first_seen": "2026-11-21",
+          "first_seen": "2026-08-21",
           "last_seen": "2026-11-21"
         },
         "resproxy": {},
@@ -3416,7 +3655,7 @@
           "identity": "verified",
           "verified_by": "list",
           "confidence": "high",
-          "first_seen": "2026-11-21",
+          "first_seen": "2026-08-21",
           "last_seen": "2026-11-21"
         }
       }
@@ -3570,8 +3809,260 @@
         "kind": "server_error",
         "retryable": true
       }
+    },
+    {
+      "name": "empty-error-falls-back-to-rc",
+      "why": "An error body whose error is empty says nothing, so the rc beside it is the message: an empty string never blanks the reason a caller reads.",
+      "status": 403,
+      "headers": {},
+      "body": {
+        "error": "",
+        "rc": "NOT_LICENSED"
+      },
+      "expect": {
+        "kind": "forbidden",
+        "retryable": false,
+        "message": "NOT_LICENSED"
+      }
     }
   ],
+  "retryAfter": {
+    "why": "Retry-After is digits alone, or one of the three date forms HTTP has, in GMT, on a day its month has. Anything else says nothing about when to come back, so the 429 is a used-up quota. `wait` is retried after the time given, which is none in these cases, and ends as rate_limited once the retries are used. `backoff` is a wait longer than a client can sleep: still rate_limited, retried on the client's own backoff and never slept as given. `quota` is quota_exceeded, sent once.",
+    "status": 429,
+    "body": {
+      "error": "rate limit exceeded"
+    },
+    "cases": [
+      {
+        "value": "0",
+        "expect": "wait"
+      },
+      {
+        "value": "Sun, 06 Nov 1994 08:49:37 GMT",
+        "expect": "wait"
+      },
+      {
+        "value": "Sunday, 06-Nov-94 08:49:37 GMT",
+        "expect": "wait"
+      },
+      {
+        "value": "Sun Nov  6 08:49:37 1994",
+        "expect": "wait"
+      },
+      {
+        "value": "2147484",
+        "expect": "backoff"
+      },
+      {
+        "value": "Fri, 31 Dec 9999 23:59:59 GMT",
+        "expect": "backoff"
+      },
+      {
+        "value": "-1",
+        "expect": "quota"
+      },
+      {
+        "value": "+1",
+        "expect": "quota"
+      },
+      {
+        "value": "1.5",
+        "expect": "quota"
+      },
+      {
+        "value": "1e3",
+        "expect": "quota"
+      },
+      {
+        "value": "1e400",
+        "expect": "quota"
+      },
+      {
+        "value": "0x10",
+        "expect": "quota"
+      },
+      {
+        "value": "1_0",
+        "expect": "quota"
+      },
+      {
+        "value": "x",
+        "expect": "quota"
+      },
+      {
+        "value": "tomorrow",
+        "expect": "quota"
+      },
+      {
+        "value": "Sun, 06 Nov 1994 08:49:37 PST",
+        "expect": "quota"
+      },
+      {
+        "value": "Sun, 06 Nov 1994 08:49:37 +0000",
+        "expect": "quota"
+      },
+      {
+        "value": "06 Nov 1994 08:49:37 GMT",
+        "expect": "quota"
+      },
+      {
+        "value": "Sun, 06 Nov 94 08:49:37 GMT",
+        "expect": "quota"
+      },
+      {
+        "value": "Sun, 31 Nov 2099 08:49:37 GMT",
+        "expect": "quota"
+      },
+      {
+        "value": "1994-11-06T08:49:37Z",
+        "expect": "quota"
+      },
+      {
+        "value": "Jan 1 2099",
+        "expect": "quota"
+      }
+    ]
+  },
+  "unreadable": {
+    "why": "A 200 whose body is not the answer the call documents is a server error, retried, and never an answer with the bad member left out, read as something else or read as empty. The controls are answers, served the same way, so that a refusal below is the body's doing and not the test's.",
+    "status": 200,
+    "expect": {
+      "kind": "server_error",
+      "retryable": true
+    },
+    "controls": [
+      {
+        "name": "the-address-alone",
+        "text": "{\"ip\":\"8.8.8.8\"}"
+      },
+      {
+        "name": "a-day-and-a-network",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":true,\"vpn\":{\"provider\":\"mullvad\",\"last_seen\":\"2026-02-28\"},\"web\":[],\"asn\":{\"asn\":15169,\"name\":\"Google LLC\",\"domain\":\"google.com\",\"type\":\"hosting\",\"prefix\":\"8.8.8.0/24\",\"country\":\"US\",\"rpki_status\":\"valid\"}}"
+      },
+      {
+        "name": "a-network-without-its-type",
+        "text": "{\"ip\":\"8.8.8.8\",\"asn\":{\"asn\":15169,\"name\":\"Google LLC\",\"domain\":\"google.com\",\"prefix\":\"8.8.8.0/24\",\"country\":\"US\",\"rpki_status\":\"valid\"}}"
+      }
+    ],
+    "cases": [
+      {
+        "name": "a-page",
+        "text": "<html><body>502 Bad Gateway</body></html>"
+      },
+      {
+        "name": "empty",
+        "text": ""
+      },
+      {
+        "name": "cut-off",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":"
+      },
+      {
+        "name": "text-after-json",
+        "text": "{\"ip\":\"8.8.8.8\"} x"
+      },
+      {
+        "name": "null",
+        "text": "null"
+      },
+      {
+        "name": "a-list",
+        "text": "[]"
+      },
+      {
+        "name": "a-string",
+        "text": "\"8.8.8.8\""
+      },
+      {
+        "name": "no-members",
+        "text": "{}"
+      },
+      {
+        "name": "no-ip",
+        "text": "{\"is_vpn\":false}"
+      },
+      {
+        "name": "null-ip",
+        "text": "{\"ip\":null}"
+      },
+      {
+        "name": "numeric-ip",
+        "text": "{\"ip\":8}"
+      },
+      {
+        "name": "text-for-a-flag",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":\"false\"}"
+      },
+      {
+        "name": "number-for-a-flag",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":0}"
+      },
+      {
+        "name": "empty-text-for-a-flag",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":\"\"}"
+      },
+      {
+        "name": "null-flag",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":null}"
+      },
+      {
+        "name": "null-detail",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":true,\"vpn\":null}"
+      },
+      {
+        "name": "text-for-a-detail",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":true,\"vpn\":\"mullvad\"}"
+      },
+      {
+        "name": "number-for-a-provider",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":true,\"vpn\":{\"provider\":7}}"
+      },
+      {
+        "name": "null-in-a-detail",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":true,\"vpn\":{\"provider\":null}}"
+      },
+      {
+        "name": "null-in-the-location",
+        "text": "{\"ip\":\"8.8.8.8\",\"location\":{\"country\":\"US\",\"city\":null}}"
+      },
+      {
+        "name": "null-hostname",
+        "text": "{\"ip\":\"8.8.8.8\",\"hostname\":null}"
+      },
+      {
+        "name": "day-that-does-not-exist",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":true,\"vpn\":{\"last_seen\":\"2026-02-30\"}}"
+      },
+      {
+        "name": "day-in-words",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":true,\"vpn\":{\"last_seen\":\"yesterday\"}}"
+      },
+      {
+        "name": "day-with-a-time",
+        "text": "{\"ip\":\"8.8.8.8\",\"is_vpn\":true,\"vpn\":{\"last_seen\":\"2026-02-28T00:00:00Z\"}}"
+      },
+      {
+        "name": "null-list",
+        "text": "{\"ip\":\"8.8.8.8\",\"web\":null}"
+      },
+      {
+        "name": "null-in-a-list",
+        "text": "{\"ip\":\"8.8.8.8\",\"web\":[null]}"
+      },
+      {
+        "name": "text-for-a-network-number",
+        "text": "{\"ip\":\"8.8.8.8\",\"asn\":{\"asn\":\"15169\",\"name\":\"Google LLC\",\"domain\":\"google.com\",\"type\":\"hosting\",\"prefix\":\"8.8.8.0/24\",\"country\":\"US\",\"rpki_status\":\"valid\"}}"
+      },
+      {
+        "name": "null-network-type",
+        "text": "{\"ip\":\"8.8.8.8\",\"asn\":{\"asn\":15169,\"name\":\"Google LLC\",\"domain\":\"google.com\",\"type\":null,\"prefix\":\"8.8.8.0/24\",\"country\":\"US\",\"rpki_status\":\"valid\"}}"
+      },
+      {
+        "name": "a-network-without-its-country",
+        "text": "{\"ip\":\"8.8.8.8\",\"asn\":{\"asn\":15169,\"name\":\"Google LLC\",\"domain\":\"google.com\",\"type\":\"hosting\",\"prefix\":\"8.8.8.0/24\",\"rpki_status\":\"valid\"}}"
+      }
+    ]
+  },
   "batch": [
     {
       "name": "dedup-bogon-and-order-free-keying",
@@ -7344,7 +7835,7 @@
     }
   ],
   "middleware": {
-    "why": "The framework middleware contract: how a block condition is evaluated, and which conditions must be refused outright. Field names are the WIRE names; each SDK maps them to its own idiom exactly as it maps a response.",
+    "why": "The framework middleware contract: how a block condition is evaluated, and which conditions must be refused outright. Field names are the WIRE names; each SDK maps them to its own idiom exactly as it maps a response. A missing member is a top-level one, or a paid one inside an object every plan gets, by its path (location.city); nothing inside an empty object is missing.",
     "conditions": [
       {
         "name": "flag-true-matches",
@@ -8462,6 +8953,110 @@
         },
         "expect": {
           "blocked": true,
+          "missing": []
+        }
+      },
+      {
+        "name": "any-of-false-entry-is-ignored",
+        "why": "A false entry of a list names nothing, as a false member does. Compared with the answer it matched every visitor who is not on Tor.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {
+            "provider": "nordvpn",
+            "confidence": "high",
+            "last_seen": "2026-09-01"
+          },
+          "hosting": {
+            "provider": "ovh",
+            "confidence": "medium",
+            "last_seen": "2026-09-01"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "provider": "brightdata",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-09-01",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "is_tor": [
+            true,
+            false
+          ]
+        },
+        "expect": {
+          "blocked": false,
+          "missing": []
+        }
+      },
+      {
+        "name": "any-of-object-naming-nothing-is-ignored",
+        "why": "An object of a list whose members are all ignored names nothing. Matched, it held for every VPN whatever its provider.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {
+            "provider": "nordvpn",
+            "confidence": "high",
+            "last_seen": "2026-09-01"
+          },
+          "hosting": {
+            "provider": "ovh",
+            "confidence": "medium",
+            "last_seen": "2026-09-01"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "provider": "brightdata",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-09-01",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "vpn": [
+            {
+              "provider": false
+            },
+            {
+              "provider": "mullvad"
+            }
+          ]
+        },
+        "expect": {
+          "blocked": false,
           "missing": []
         }
       },
@@ -9651,6 +10246,328 @@
           "blocked": false,
           "missing": []
         }
+      },
+      {
+        "name": "location-city-is-a-paid-member",
+        "why": "location is on every plan but its city is not: a paid member inside an object every plan gets is reported by its path, since the term can never match.",
+        "body": {
+          "ip": "146.70.116.130",
+          "is_vpn": true,
+          "is_relay": false,
+          "is_tor": false,
+          "relay": {},
+          "tor": {},
+          "location": {
+            "continent": "EU",
+            "continent_name": "Europe",
+            "country": "AT",
+            "country_name": "Austria",
+            "timezone": "Europe/Vienna",
+            "currency_code": "EUR",
+            "currency_name": "Euro",
+            "currency_symbol": "€",
+            "flag_emoji": "🇦🇹",
+            "flag_unicode": "U+1F1E6 U+1F1F9"
+          },
+          "asn": {
+            "asn": 9009,
+            "name": "M247 Europe SRL",
+            "domain": "m247global.com",
+            "prefix": "146.70.116.0/24",
+            "country": "US",
+            "rpki_status": "valid"
+          }
+        },
+        "condition": {
+          "location": {
+            "city": "Vienna"
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": [
+            "location.city"
+          ]
+        }
+      },
+      {
+        "name": "vpn-confidence-is-a-paid-member",
+        "why": "The lower paid plans answer vpn with its provider and day but without its confidence, so a condition on it can never match there and is reported by its path. A site that wrote it believes it blocks VPN visitors.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "vpn": {
+            "provider": "mullvad",
+            "last_seen": "2026-09-02"
+          }
+        },
+        "condition": {
+          "vpn": {
+            "confidence": [
+              "high",
+              "medium"
+            ]
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": [
+            "vpn.confidence"
+          ]
+        }
+      },
+      {
+        "name": "proxy-match-matches",
+        "why": "A condition reaches how a residential proxy matched, so a site can treat a home's block apart from the address itself.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {
+            "provider": "nordvpn",
+            "confidence": "high",
+            "last_seen": "2026-09-01"
+          },
+          "hosting": {
+            "provider": "ovh",
+            "confidence": "medium",
+            "last_seen": "2026-09-01"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "match": "block",
+            "provider": "brightdata",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-09-01",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "resproxy": {
+            "match": "block"
+          }
+        },
+        "expect": {
+          "blocked": true,
+          "missing": []
+        }
+      },
+      {
+        "name": "proxy-match-misses",
+        "why": "A value that disagrees with the served one does not block, and the member is there, so nothing is reported.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {
+            "provider": "nordvpn",
+            "confidence": "high",
+            "last_seen": "2026-09-01"
+          },
+          "hosting": {
+            "provider": "ovh",
+            "confidence": "medium",
+            "last_seen": "2026-09-01"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "match": "block",
+            "provider": "brightdata",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-09-01",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "resproxy": {
+            "match": "address"
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": []
+        }
+      },
+      {
+        "name": "proxy-match-on-a-datacenter-proxy",
+        "why": "dcproxy shares the shape of resproxy and mobproxy but no answer gives it a match, so a condition on it can never match and is reported by its path.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": true,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {
+            "provider": "nordvpn",
+            "confidence": "high",
+            "last_seen": "2026-09-01"
+          },
+          "hosting": {
+            "provider": "ovh",
+            "confidence": "medium",
+            "last_seen": "2026-09-01"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "match": "block",
+            "provider": "brightdata",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-09-01",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {
+            "provider": "brightdata",
+            "provider_name": "Bright Data",
+            "first_seen": "2026-06-14",
+            "last_seen": "2026-09-02",
+            "hits": 42,
+            "hits_days_pct": 63,
+            "providers_num": 2
+          },
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "dcproxy": {
+            "match": "address"
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": [
+            "dcproxy.match"
+          ]
+        }
+      },
+      {
+        "name": "empty-detail-is-no-gap",
+        "why": "An empty detail object is a false flag's, so nothing inside it is missing: the plan serves the member and this address has none.",
+        "body": {
+          "ip": "1.1.1.1",
+          "is_vpn": false,
+          "is_hosting": false,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": false,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {},
+          "hosting": {},
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {},
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "vpn": {
+            "confidence": [
+              "high"
+            ]
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": []
+        }
+      },
+      {
+        "name": "misspelled-bound-operator",
+        "why": "gtee is no bound operator, so the entry reads as a condition inside a number and can never match. It is reported by its whole path, since a site that wrote it believes it blocks these visitors.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {
+            "provider": "nordvpn",
+            "confidence": "high",
+            "last_seen": "2026-09-01"
+          },
+          "hosting": {
+            "provider": "ovh",
+            "confidence": "medium",
+            "last_seen": "2026-09-01"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "provider": "brightdata",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-09-01",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "resproxy": {
+            "hits": {
+              "gtee": 5
+            }
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": [
+            "resproxy.hits.gtee"
+          ]
+        }
       }
     ],
     "invalidConditions": [
@@ -9658,6 +10575,11 @@
         "name": "empty-condition",
         "why": "Nothing to satisfy means it matches every answer, which is a total outage.",
         "condition": {}
+      },
+      {
+        "name": "empty-condition-list",
+        "why": "An empty list can never match a visitor. Omit the condition to let everyone through.",
+        "condition": []
       },
       {
         "name": "every-entry-ignored",
@@ -9675,7 +10597,7 @@
       }
     ],
     "bogonWarning": {
-      "why": "A client address that is not public means a proxy is in front and the middleware reads the wrong one, so the middleware warns, once however many addresses it sees. A header a visitor writes can name a different private address on every request, so a warning kept per address is a log line and a remembered entry per request. Serve each address in ips, through a selector that reads a header, to one middleware: exactly warnings warnings come out, no lookup is sent, and a warning of another kind (a condition naming a member the plan does not serve) still comes out after it.",
+      "why": "A client address that is not public means a proxy is in front and the middleware reads the wrong one, so the middleware warns, once however many addresses it sees. A header a visitor writes can name a different private address on every request, so a warning kept per address is a log line and a remembered entry per request. Serve each address in ips, through a selector that reads a header, to one middleware: exactly warnings warnings come out, no lookup is sent, and a warning of another kind (a condition naming a member the plan does not serve) still comes out after it. Then, on a middleware of its own, zoned.ip arrives: the text after the % is whatever the visitor wrote, so its warning names zoned.names and holds no part of the zone.",
       "ips": [
         "10.0.0.1",
         "10.0.0.2",
@@ -9684,7 +10606,11 @@
         "fe80::1%eth0",
         "fd00::7"
       ],
-      "warnings": 1
+      "warnings": 1,
+      "zoned": {
+        "ip": "fe80::1%\u001b[2J forged log text",
+        "names": "fe80::1"
+      }
     },
     "capped": {
       "why": "A capped lookup is a failed lookup to the middleware: the base SDK raised quota_exceeded, so nothing is attached to the request and no condition is evaluated. It fails open (the request passes) unless failClosed is set, which refuses it as any failed lookup is refused. Each such failure is logged at error level, the message naming quota_exceeded, at most once a minute per middleware instance however many requests are capped; a request that is not capped logs nothing.",
@@ -9758,7 +10684,195 @@
           "atMostPerSeconds": 60
         }
       }
+    },
+    "failedLookups": {
+      "why": "A lookup that fails lets the request through, so a site whose key was revoked runs with no check at all unless something says so. A refused key (unauthorized, forbidden) is told at error level, beside the spent quota's line and on a clock of its own; a failure that passes by itself (network, server_error, rate_limited) is told as a warning, on a third clock. Each line names the kind and what became of the request, holds no text of the answer or of the request, and comes at most once a minute per middleware, however many requests fail. A bad_request is told nowhere, since a visitor can cause one, but for a 404: the API answers no address with one, so the base URL names no lookup API and nobody is being checked. That one is told at error level, on the refused key's clock.",
+      "condition": {
+        "is_vpn": true
+      },
+      "cases": [
+        {
+          "name": "unknown-key",
+          "status": 401,
+          "headers": {},
+          "body": {
+            "error": "unknown API key"
+          },
+          "log": {
+            "level": "error",
+            "names": "unauthorized",
+            "atMostPerSeconds": 60
+          }
+        },
+        {
+          "name": "key-refused",
+          "status": 403,
+          "headers": {},
+          "body": {
+            "error": "this API key may not look up addresses"
+          },
+          "log": {
+            "level": "error",
+            "names": "forbidden",
+            "atMostPerSeconds": 60
+          }
+        },
+        {
+          "name": "server-fault",
+          "status": 503,
+          "headers": {},
+          "body": {
+            "rc": "UNAVAILABLE"
+          },
+          "log": {
+            "level": "warn",
+            "names": "server_error",
+            "atMostPerSeconds": 60
+          }
+        },
+        {
+          "name": "rate-limited",
+          "status": 429,
+          "headers": {
+            "retry-after": "2"
+          },
+          "body": {
+            "rc": "RATE_LIMITED"
+          },
+          "log": {
+            "level": "warn",
+            "names": "rate_limited",
+            "atMostPerSeconds": 60
+          }
+        },
+        {
+          "name": "bad-request",
+          "status": 400,
+          "headers": {},
+          "body": {
+            "error": "not a valid IP address"
+          },
+          "log": null
+        },
+        {
+          "name": "wrong-base-url",
+          "status": 404,
+          "headers": {},
+          "body": {
+            "error": "not found"
+          },
+          "log": {
+            "level": "error",
+            "names": "bad_request",
+            "atMostPerSeconds": 60
+          }
+        }
+      ],
+      "expect": {
+        "failOpen": {
+          "passes": true,
+          "attached": false
+        },
+        "failClosed": {
+          "passes": false
+        }
+      }
+    },
+    "noKey": {
+      "why": "A middleware given no key, or a blank one, and no client of the caller's, looks addresses up as nobody: from a small quota its own server's address has, with the basic members alone. An unset environment variable reads the same, so it warns once when it is built, and still works. A client of the caller's is the caller's to judge, so it warns of nothing.",
+      "keys": [
+        null,
+        "",
+        "  "
+      ],
+      "warnings": 1,
+      "names": "no API key"
+    },
+    "longAgent": {
+      "why": "The agent travels in the lookup's URL, where a character that needs escaping takes three bytes or more, so a long one made the URL too long: the lookup failed, and the request passed a condition that should have refused it. The API reads an agent's first 1,024 bytes, so no more is sent, cut between two characters, never inside one. Serve is_vpn true from the public address with allowBots on: the request is refused, one lookup goes out, and the user_agent it carries is the agent's first sentBytes bytes of UTF-8. An agent is its prefix, then repeat, times over.",
+      "ip": "146.70.116.130",
+      "condition": {
+        "is_vpn": true
+      },
+      "agents": [
+        {
+          "prefix": "Googlebot/2.1 ",
+          "repeat": "\"",
+          "times": 8000,
+          "sentBytes": 1024
+        },
+        {
+          "prefix": "Googlebot/2.1 ",
+          "repeat": "€",
+          "times": 2700,
+          "sentBytes": 1022
+        }
+      ],
+      "expect": {
+        "blocked": true,
+        "requests": 1
+      }
+    },
+    "forwardedPort": {
+      "why": "Some proxies write a visitor's address with its port, 45.83.91.1:51234 or [2001:4860:4860::8888]:443, as Azure's gateways do. That text is no address, so its lookup failed as a bad_request that nothing logs, and a request a condition should have refused went through. The middleware reads whatever its selector answered, the framework's own accessor and a caller's own selector included, without the port and the brackets. A bare IPv6 address has colons of its own and is read whole, whatever its last group looks like. Send each address in a header a selector reads, with an answer whose is_vpn is true: the request is refused, one lookup goes out, it asks for asked, and the address the middleware hands the app is asked too. Then private arrives on a middleware of its own: no lookup is sent, and the warning about an address that is not public comes out, naming private.names. The client's own lookup still refuses an address with a port, since only a proxy writes one.",
+      "condition": {
+        "is_vpn": true
+      },
+      "cases": [
+        {
+          "name": "ipv4-with-port",
+          "address": "45.83.91.1:51234",
+          "asked": "45.83.91.1"
+        },
+        {
+          "name": "ipv6-with-port",
+          "address": "[2001:4860:4860::8888]:443",
+          "asked": "2001:4860:4860::8888"
+        },
+        {
+          "name": "ipv6-in-brackets",
+          "address": "[2001:4860:4860::8888]",
+          "asked": "2001:4860:4860::8888"
+        },
+        {
+          "name": "ipv4-mapped-with-port",
+          "address": "[::ffff:45.83.91.1]:443",
+          "asked": "45.83.91.1"
+        },
+        {
+          "name": "bare-ipv6-is-read-whole",
+          "address": "2001:4860:4860::8888:443",
+          "asked": "2001:4860:4860::8888:443"
+        }
+      ],
+      "expect": {
+        "blocked": true,
+        "requests": 1
+      },
+      "private": {
+        "address": "10.0.0.5:443",
+        "names": "10.0.0.5",
+        "requests": 0,
+        "warnings": 1
+      }
     }
+  },
+  "baseUrlLogin": {
+    "why": "A password in a base URL that holds a raw /, ? or # ends the host early: https://alice:123/456@api.vpndetection.io names the host alice and port 123, and the API key would go there. Every URL in refused is refused where the client refuses a base URL it cannot use, as a bad_request, and nothing is sent to any host. The message holds no part of the URL. A password goes in percent-encoded, as does a literal @ in a path, so every URL in accepted builds a client. A client may refuse more than this.",
+    "refused": [
+      "https://alice:123/456@api.vpndetection.io",
+      "https://alice:123/@api.vpndetection.io",
+      "https://alice:12/3/@api.vpndetection.io",
+      "https://alice:123/456@api.vpndetection.io/v1",
+      "https://alice:123?456@api.vpndetection.io",
+      "https://alice:123#456@api.vpndetection.io",
+      "http://alice:12/3/@gateway/v1",
+      "https://alice:123/456/@localhost"
+    ],
+    "accepted": [
+      "https://proxy.example.test/v1",
+      "https://proxy.example.test/v1/%40edge"
+    ]
   },
   "oauth": {
     "why": "The public OAuth accessor. Arguments use the canonical parameter names; form fields and response members are WIRE names, mapped by each SDK exactly as it maps any other response. mslm:apikey_id and mslm:apikey surface as apikey_id and apikey.",
@@ -10894,7 +12008,7 @@
       ]
     },
     "deferred": {
-      "why": "Vectors for authorizationUrl, exchangeAuthorizationCode, createPkce and pkceChallenge, which ship only once the server can complete the authorization-code flow. A device-flow runner never reads this key; nothing outside it names a deferred operation. emit.mjs still verifies these vectors so they are right when the methods ship.",
+      "why": "Vectors for authorizationUrl, exchangeAuthorizationCode, createPkce and pkceChallenge, the authorization-code flow. A device-flow runner never reads this key.",
       "pkce": {
         "why": "RFC 7636 Appendix B. A generated verifier is 32 CSPRNG bytes as unpadded base64url.",
         "verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
@@ -11462,7 +12576,7 @@
     }
   },
   "vocabulary": {
-    "why": "A closed vocabulary in an ANSWER (a plan's tier, a database's standing and license type, a format, a download's outcome) is the API's to extend. Each case serves a well-formed answer carrying a value no published list holds, and the call must hand that value back as served, a raw string or an unknown case that carries it, and never fail: a binding that refuses it breaks every installed copy of itself the day the API adds a value, and a release cannot reach the copies already installed. A wrong TYPE (a number, a null where the member is required) is still refused, and refusing an unpublished value in a REQUEST before the network is unchanged. Each `expect` key is a path through the answer's wire names, a number indexing a list; each suite reads it through its own typed result.",
+    "why": "A closed vocabulary in an ANSWER (a plan's tier, a database's standing and license type, a format, a download's outcome, how a proxy matched) is the API's to extend. Each case serves a well-formed answer carrying a value no published list holds, and the call must hand that value back as served, a raw string or an unknown case that carries it, and never fail: a binding that refuses it breaks every installed copy of itself the day the API adds a value, and a release cannot reach the copies already installed. A wrong TYPE (a number, a null where the member is required) is still refused, and refusing an unpublished value in a REQUEST before the network is unchanged. Each `expect` key is a path through the answer's wire names, a number indexing a list; each suite reads it through its own typed result.",
     "cases": [
       {
         "name": "entitlement-plan-name",
@@ -11673,6 +12787,85 @@
           "downloads.0.dataset_id": "vpn_ip_extended_v1",
           "downloads.0.outcome": "throttled"
         }
+      },
+      {
+        "name": "proxy-match-unknown",
+        "why": "A residential proxy's `match` in a value no published list holds: the lookup reads, and the value comes back as served.",
+        "call": "lookup",
+        "target": "2a02:8388:1a02:9d80::7a",
+        "answer": {
+          "ip": "2a02:8388:1a02:9d80::7a",
+          "is_bogon": false,
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": true,
+          "is_mobproxy": false,
+          "is_ispproxy": true,
+          "is_pubproxy": true,
+          "vpn": {
+            "provider": "mullvad",
+            "provider_name": "Mullvad",
+            "last_seen": "2026-09-02",
+            "confidence": "high"
+          },
+          "hosting": {
+            "provider": "m247",
+            "provider_name": "M247",
+            "confidence": "high",
+            "last_seen": "2026-09-02"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "match": "range",
+            "provider": "oxylabs",
+            "provider_name": "Oxylabs",
+            "first_seen": "2026-10-04",
+            "last_seen": "2026-12-19",
+            "hits": 41,
+            "hits_days_pct": 57,
+            "providers_num": 3
+          },
+          "dcproxy": {
+            "provider": "brightdata",
+            "provider_name": "Bright Data",
+            "first_seen": "2026-06-14",
+            "last_seen": "2026-09-02",
+            "hits": 42,
+            "hits_days_pct": 63,
+            "providers_num": 2
+          },
+          "mobproxy": {},
+          "ispproxy": {
+            "provider": "brightdata",
+            "provider_name": "Bright Data",
+            "first_seen": "2026-08-11",
+            "last_seen": "2026-09-02",
+            "confidence": "medium"
+          },
+          "pubproxy": {
+            "entry": true,
+            "exit": true,
+            "protocols": [
+              "http",
+              "https"
+            ],
+            "num_ports": 3,
+            "num_proxies": 2,
+            "last_seen": "2026-10-17",
+            "last_usable": ""
+          }
+        },
+        "expect": {
+          "ip": "2a02:8388:1a02:9d80::7a",
+          "resproxy.provider": "oxylabs",
+          "resproxy.match": "range"
+        }
       }
     ]
   },
@@ -11766,11 +12959,13 @@
     "terms": [
       "(java) outbrain",
       "(nava/",
+      "+ https://www.mirrorweb.com",
       "+http",
       "accessstatus",
       "adretriever",
       "adyen",
       "ahrefssiteaudit",
+      "aioryshopdiscovery",
       "alertsite",
       "amazon-kendra",
       "amzn-user",
@@ -11783,9 +12978,14 @@
       "betterstack",
       "bigscootsmonitor",
       "bingpreview",
+      "blogvault/",
+      "bluesky cardyb/",
       "bot",
       "builtwith",
+      "buttondown rss-feed-parser",
+      "catchpoint",
       "censysinspect",
+      "certchief/",
       "chatgpt-user",
       "check-host check-host.cc",
       "checkly, ",
@@ -11794,13 +12994,20 @@
       "claude-agent",
       "claude-user",
       "claude-web",
+      "cloudbizagent",
+      "cloudflare custom hostname verification",
       "cloudflare-agentreadiness",
+      "cloudflare-ai-search",
       "cloudflare-healthchecks",
       "cloudflare-ssldetector",
       "cloudtrellis",
       "cohere-ai",
+      "compatible: feedblitz",
       "compatible; detectify",
+      "compatible; inoreader.com",
+      "compatible;pingbreak",
       "conductor monitoring",
+      "cortexwp-ai-connector",
       "crawl",
       "cronjob.de",
       "customerslo prober",
@@ -11811,15 +13018,22 @@
       "daum/",
       "digiflazz-hookshot",
       "dmbrowser/",
+      "easycron/",
+      "echofeed",
       "embedly",
       "euplatesc transaction engine",
       "expanse",
       "facebookcatalog",
       "facebookexternalhit",
+      "fastcron",
       "fastmailua",
+      "feedbin",
+      "feedblitz/",
       "feeder.co",
+      "feedotter/",
       "flipboardproxy",
       "flipboardrss",
+      "funnelback",
       "geedoproductfinder",
       "geedoshopproductfinder",
       "ghost inspector",
@@ -11829,6 +13043,7 @@
       "google-calendar-importer",
       "google-extended",
       "google-inspectiontool",
+      "google-lens",
       "google-read-aloud",
       "google-safety",
       "google-site-verification",
@@ -11840,12 +13055,15 @@
       "hatenabookmark",
       "hey.com/imageproxy",
       "httpstatus",
+      "hydrozen.io/",
       "iframely",
+      "inoreader/",
       "internetmeasurement",
       "jscrambler",
       "keenable-user",
       "klaviyo/",
       "known agent/",
+      "kosadalinkchecker/",
       "legalmonster",
       "linkcheck by siteimprove",
       "logicmonitor sitemonitor",
@@ -11857,7 +13075,11 @@
       "meta-externalagent",
       "meta-externalfetcher",
       "meta-webindexer",
+      "metorik",
+      "miniorange-mcp-gateway/",
       "mistralai-user",
+      "mollie http client/",
+      "monitoring360",
       "montoniowebhooks",
       "mrfcompass",
       "netumo",
@@ -11879,6 +13101,7 @@
       "ohdear.app",
       "omnisend/",
       "onetrust;",
+      "openrss",
       "oscarseo-productimport/",
       "pagefreezer",
       "paloaltonetworks.com",
@@ -11888,6 +13111,8 @@
       "paymentic/",
       "paypal ipn",
       "perplexity-user",
+      "pingbreak-webhook/",
+      "pingbreak/",
       "pingdom",
       "pingping.io/",
       "pinterest",
@@ -11898,6 +13123,7 @@
       "proximic",
       "pulsetic.com",
       "pwabuilderhttpagent",
+      "quantelix-agent",
       "redactuswebclassifier/",
       "rsiteauditor",
       "rssapi/",
@@ -11909,6 +13135,7 @@
       "semonto/",
       "sendcloud/",
       "shopify-captain-hook",
+      "shopify/cloudsurf",
       "simpay-ipn",
       "sistrix optimizer",
       "site24x7",
@@ -11918,14 +13145,25 @@
       "snipcart/",
       "sogou",
       "solarwinds/",
+      "specificfeeds- http://",
+      "specificfeeds- https://",
       "spider",
       "stape",
       "statuscake",
+      "statusdrift-browser/",
+      "statusdrift/",
       "stripe/1.0",
+      "super monitoring",
       "trustedsite/",
       "ttd-content",
+      "twilioproxy/",
+      "twinagent/",
+      "updown.io daemon",
       "uptime",
       "uptimia",
+      "wallabag;",
+      "watchfulli/",
+      "wayflyer/",
       "websiteops",
       "webstatus247",
       "whatis.conductor.com",
@@ -11934,8 +13172,10 @@
       "wordfence central",
       "wp-compress/saas",
       "wpmu dev broken link checker",
+      "wpthin/",
       "wpumbrella",
       "www.deadlinkchecker.com",
+      "wydtn/",
       "x-wiz-redagent",
       "y!j-bru",
       "y!j-brw",
@@ -11951,6 +13191,43 @@
       "zoterotranslationserver/wmf"
     ],
     "crawlers": [
+      "CertChief/8714fb40 (+https://cert.chief.app)",
+      "CertChiefBot/1.0 (+https://cert.chief.app)",
+      "UptimeBot/1.0 EU-1 (+https://uptime.bot/hello)",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/63.0.3239.132 Safari/537.36 Specificfeeds- http://www.specificfeeds.com https://follow.it",
+      "Mozilla/5.0 (compatible; Funnelback)",
+      "KosadaLinkChecker/1.0",
+      "Mozilla/5.0 (compatible; Google-InspectionTool/1.0)",
+      "Mozilla/5.0 (X11; Linux x86_64; Storebot-Google/1.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.88 Safari/537.36",
+      "TwinAgent/1.0",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36 Twin/1.0 (+https://docs.twin.so/web-agent)",
+      "Mozilla/5.0 (compatible; AioryBot/1.0; +https://aiory.app/bot)",
+      "Mozilla/5.0 (compatible; AioryBot-User/1.0; +https://aiory.app/bot)",
+      "Mozilla/5.0 (compatible; ConareBot/1.0; +https://docs.conare.ai/web)",
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; UserlinkBot/1.0; +https://userlink.ai/bot) Chrome/130.0.6723.31 Safari/537.36",
+      "ApplicaaKnowledgeBot/1.0 (+https://ava.applicaa.ai/bot)",
+      "miniOrange-MCP-Gateway/2.0.3",
+      "CortexWP-AI-Connector",
+      "Kerubi Crawler/1.0",
+      "Super Monitoring",
+      "Mozilla/5.0 (compatible; wallabag; +https://wallabag.it)",
+      "Mozilla/5.0 (compatible; StatusDrift/1.0; https://statusdrift.com/user-agent)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 StatusDrift-Browser/2027.02 (+https://statusdrift.com)",
+      "CheckTheCal LinkFinderBot/1.0 (+https://checkthecal.com/link-finder-bot; calendar link finder)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36 KonversAI-Bot/1.0 (+https://konvers.ai; contact@konvers.ai)",
+      "AnaleoBot-Manual/1.0",
+      "Mozilla/5.0 (compatible; PingBreak Free monitoring; +https://pingbreak.com/)",
+      "Pingbreak-Webhook/2",
+      "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36 WPThin/1.0",
+      "Quantelix-Agent",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Shopify/Cloudsurf (bot; +https://www.shopify.com)",
+      "wydtn/1.0",
+      "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0 Iztok/1.0 (+https://iztok.ai/bot)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.5993.70 Safari/537.36 (compatible; CMbot/1.0; +https://cmbot.cm.com; web scraping for knowledge; contact: support@cm.com)",
+      "CloudbizAgent/1.0 (+https://agent.cloudbiz.com)",
+      "Mozilla/5.0 (compatible; ZamenPriceBot/1.0; +https://zamen.io/bot)",
+      "UptimeBot/1.0 (+https://www.getuptime.co)",
+      "FeedOtter/2.1",
       "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
       "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
       "Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)",
@@ -12031,7 +13308,30 @@
       "ArcGISRuntime-iOS/10.3.0 (iOS 10.2.1; iPad5,4) arcgis-collector/19.0.2",
       "Mozilla/4.0 (compatible; MSIE 6.0; Windows CE; IEMobile 6.12) ASUS-GalaxyII/1.0",
       "atc/1.0 watchOS/5.2 model/Watch4,4 hwp/t8006 build/16T225 (6; dt:193)",
+      "AppleCoreMedia/1.0.0.16R5303d (Apple Watch; U; CPU OS 5_0 like Mac OS X; en_au)",
+      "Mozilla/5.0 (Linux; Android 11; Pixel Watch) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.0.0 Mobile Safari/537.36",
+      "Podcasts/1430.46 watchOS_7.1",
+      "ServerBee WatchKit Extension/1 CFNetwork/1120 Darwin/19.0.0",
+      "Outlook%20Watch%20App/4.2 CFNetwork/1410.0.3 Darwin/22.6.0",
+      "Dalvik/1.6.0 (Linux; U; Android 4.4W.2; G Watch R Build/KNX01V)",
+      "Mozilla/5.0 (Linux; U; Android 11; en; Galaxy Watch4) AppleWebKit/537.36 Chrome/61 Mobile Safari/537.36",
+      "Stopwatch%20App/3 CFNetwork/1410 Darwin/22.6.0",
+      "WordPress/6.9; https://follow.it",
+      "WordPress/6.9; https://pingbreak.com",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36 DomainScopeWatch/1.0",
+      "Mozilla/5.0 (compatible; competitor-watch/1.0)",
+      "Mozilla/5.0 (Linux; Android 4.4.2; C6833 Build/14.3.A.0.681) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/30.0.0.0 Mobile Safari/537.36 SmartWatch(Sony;SW2;660x800)",
       "BlackBerry9000/4.6.0.167 Profile/MIDP-2.0 Configuration/CLDC-1.1 VendorID/102",
+      "Jamaat/1 CFNetwork/3896.300.71.2.4 Darwin/27.3.0",
+      "Mozilla/5.0 (Series40; NokiaC3-03/07.48; Profile/MIDP-2.1 Configuration/CLDC-1.1) Gecko/20100401 S40OviBrowser/2.2.0.0.33",
+      "Mozilla/5.0 (Symbian/3; Series60/5.2 NokiaN8-00/014.002; Profile/MIDP-2.1 Configuration/CLDC-1.1; en-us) AppleWebKit/525 (KHTML, like Gecko) Version/3.0 BrowserNG/7.2.8.10",
+      "POLARIS/6.01 (BREW 3.1.5; U; en-us; LG; LX265; POLARIS/6.01/WAP) MMP/2.0 profile/MIDP-2.1 Configuration/CLDC-1.1",
+      "Opera/9.80 (Bada; Opera Mini/6.5/32.855; U; en) Presto/2.8.119 Version/11.10",
+      "Mozilla/5.0 (Maemo; Linux armv7l; rv:10.0.1) Gecko/20100101 Firefox/10.0.1 Fennec/10.0.1",
+      "Mozilla/4.0 (compatible; MSIE 4.01; Windows CE; PPC; 240x320)",
+      "Mozilla/4.0 (compatible; MSIE 6.0; Windows CE; Android 4.0)",
+      "MyApp/1 CFNetwork/1128.0.1 Darwin/19.6.0 (x86_64)",
+      "Mozilla/5.0 (X11; U; Linux i686; en-US) AppleWebKit/534.3 (KHTML, like Gecko) MeeGo/1.0 Chrome/6.0.472.63 Safari/534.3",
       "Mozilla/5.0 (SymbianOS/9.2; U; Series60/3.1 NokiaN95/12.0.013; Profile/MIDP-2.0 Configuration/CLDC-1.1 ) AppleWebKit/413 (KHTML, like Gecko) Safari/413",
       "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/7.0 Chrome/145.0.0.0 TV Safari/537.36",
       "Mozilla/5.0 (PlayStation; PlayStation 5/2.26) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Safari/605.1.15",

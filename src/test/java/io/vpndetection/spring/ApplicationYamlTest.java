@@ -281,6 +281,18 @@ class ApplicationYamlTest {
                 .run(context -> assertNull(context.getStartupFailure()));
     }
 
+    @Test
+    void aRuleWithATrueAndAFalseAlternativeOnlyBlocksATrueAnswer() {
+        answer = "{\"ip\":\"" + PEER + "\",\"is_vpn\":false}";
+        run(blocking("is_vpn: [true, false]")).run(context -> {
+            assertEquals(200, through(context.getBean(VPNDetectionFilter.class), peer()));
+            assertEquals(List.of("Bearer k /" + PEER), requests);
+        });
+        answer = "{\"ip\":\"" + PEER + "\",\"is_vpn\":true}";
+        run(blocking("is_vpn: [true, false]")).run(context ->
+                assertEquals(403, through(context.getBean(VPNDetectionFilter.class), peer())));
+    }
+
     // Written as a map, without the dash, a condition bound to nothing and every visitor got through.
     @Test
     void aBlockConditionThatIsNoListStopsTheStart() {
