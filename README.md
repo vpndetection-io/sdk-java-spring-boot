@@ -11,7 +11,7 @@ A Spring Boot starter: add it, set a key, and any controller can ask whether the
 <dependency>
     <groupId>io.vpndetection</groupId>
     <artifactId>vpndetection-spring-boot-starter</artifactId>
-    <version>4.1.0</version>
+    <version>4.1.1</version>
 </dependency>
 ```
 

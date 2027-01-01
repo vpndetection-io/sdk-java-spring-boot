@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 3.0.4 are described by their release commits.
 
+## 4.1.1 - 2027-01-01
+
+### Fixes
+
+- Warn once if the header named in `client-ip-header` carries a list of addresses ([`359f274`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/359f2741892272506cda0121035142340607568e))
+- Require vpndetection 7.2.0, which brings in Jackson 2.23.1 and fixes a rule such as `is_vpn: [true, false]` that blocked every visitor ([`059eb8e`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/059eb8e3b84606d3360a913f75fcc061c6efc6e8))
+- Stop at startup when a block condition is missing its dash in YAML or its index in a properties file ([`560c793`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/560c793c20525cd655c1d28166fab0131eb0f41b))
+- Leave that check out when your application supplies its own `Core` ([`7454ad8`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/7454ad85ffaa3ce451d9119b70aa52882500e8ce))
+- Stop at startup when YAML reads a country or region code such as `NO` or `ON` as a boolean ([`5c91432`](https://github.com/vpndetection-io/sdk-java-spring-boot/commit/5c9143239f1448996b3b404274c3f52c9c527a6d))
+
 ## 4.1.0 - 2026-12-25
 
 ### Features
